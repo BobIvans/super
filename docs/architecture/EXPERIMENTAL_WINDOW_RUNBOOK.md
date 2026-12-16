@@ -165,7 +165,40 @@ The queue is adaptive, not a promise that every candidate will be tested regardl
 
 Move any P0 failure to the front. Defer P4 work unless the target topology has changed.
 
-## 6. End-of-window output
+## 6. Fastest implementation order before GPU activation
+
+Do not build a distributed platform before the single-node experiment loop works. Implement the minimum closed loop first, then add swarm intelligence features without blocking hardware validation.
+
+1. **Contracts and queue catalog:** use the experiment, lease and result schemas plus [the 26-item MI300X experiment catalog](../research/MI300X_EXPERIMENT_CATALOG.json). Add immutable runtime and workload manifests.
+2. **Minimal Experiment Registry:** persist experiment records, append-only state events, task dependencies, run IDs and artifact hashes. Provide an API/CLI to create, claim, queue, update and inspect experiments.
+3. **GPU Lease Controller:** one atomic four-device lease, owner heartbeat, monotonically increasing fencing token, stale-owner reconciliation and verified release. Prohibit all direct worker access.
+4. **Benchmark Runner and Observer:** accept only a validated manifest + active lease; capture environment fingerprint; launch/stop candidate containers; collect request and hardware telemetry; store raw artifacts and result records.
+5. **Trace replayer and quality verifier:** replay the same fixed trace through one OpenAI-compatible endpoint; independently verify patches, tool outcomes, long-context behavior and task completion.
+6. **Supervisor/task graph:** assign parallel research/build/CPU-test/analysis/review work, claim tasks, avoid duplicates and keep dependencies visible. The supervisor submits candidates to the registry; it does not start GPU runs itself.
+7. **Candidate adapter catalog:** add optional, version-pinned adapters and compatibility probes for each tool family. Keep candidate tools out of the selected serving image until they pass their own gate.
+8. **ARG policy and context efficiency:** integrate dynamic serving/optimization budgets, fairness, checkpointing and the Shared Context Efficiency Layer after telemetry and task outcomes are trustworthy.
+
+### Minimal single-node stack (provisional)
+
+For the fastest first implementation, prefer one authoritative PostgreSQL store for registry state, append-only events and job claims (for example with transactional row updates and `FOR UPDATE SKIP LOCKED`). Store immutable logs/traces/profiles in a content-addressed local NVMe artifact directory; add object storage later if needed. Use a Python runner/worker process and OCI image digests for candidates. Export serving/request metrics via the engine's Prometheus endpoint and instrument task/tool events with OpenTelemetry; collect ROCm/GPU metrics alongside them.
+
+Redis may be used for notifications or disposable caches, but do not make it a second authority for GPU locks or experiment state. Do not start with Kubernetes, NATS/Kafka, multiple routers or a second inference engine unless the current repository archaeology proves they are already required. This is a recommended MVP shape, not an already selected dependency stack.
+
+### Candidate adapter contract
+
+Each external tool or optimization must be prepared as an independent candidate package/manifest containing:
+- capability_id and adapter_id;
+- repository/package, exact commit/version and license;
+- target support/evidence grade and known blockers;
+- install/build steps and dependency lock;
+- explicit integration boundary (kernel, engine plugin, KV connector, proxy, scheduler, retrieval or telemetry);
+- input/output contract and owner of routing, batching, cache and state;
+- CPU contract tests, target smoke command and rollback;
+- metrics and expected mechanism.
+
+Do not install every discovered tool into one combined inference image. Prepare all candidates in parallel, test them in isolated images/configurations, then compose only those that individually pass and have compatible ownership boundaries.
+
+## 7. End-of-window output
 
 The window is not complete when the last process exits. It is complete when the following artifacts are stored and linked:
 
