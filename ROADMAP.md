@@ -35,6 +35,19 @@
 
 **Hardware window queue:** `docs/research/MI300X_EXPERIMENT_CATALOG.json` contains 26 prioritized experiments with hypotheses, dependencies, GPU requirements, metrics and stop rules. All entries begin as `PREPARE_OFFLINE` or topology-gated `DEFERRED`; none represents an executed benchmark.
 
+| Continuous Co-Evolution Control | DAG attribution, causal telemetry, adaptive scheduling, niche archive and safe restarts | Keep the swarm productive while measuring cause and effect | Candidate |
+| Open Book / live agent directory | Queryable real-time goals, tasks, blockers, resource demand and artifacts | Shared awareness and agent-to-agent collaboration | Candidate |
+| DAG critical-path observer | Span/dependency tracking and critical-path sensitivity | Optimize workflow bottlenecks, not misleading stage totals | Candidate |
+| Request/resource provenance + eviction accounting | Link requests to agents/tasks/configs and measure KV eviction externalities | Quantify mixed-load costs and cache thrash | Candidate |
+| Switchback + washout + sequential evaluator | Block-aware causal comparison under continuously active swarm load | Detect wins without false significance | Candidate |
+| Fair blocker-aware scheduler | Remaining-work prioritization + blocker boost + aging/fairness | Increase verified completion rate without starvation | Candidate |
+| KV watermark admission | Calibrated high/low thresholds, reservations and hysteresis | Protect KV headroom while maintaining useful concurrency | Candidate |
+| MAP-Elites profile archive + constrained bandit | Preserve best profiles per workload niche; select safe per-request profiles | Avoid a single Champion that loses on specialized workloads | Candidate |
+| Reasoning-effort elasticity | Measure task-quality return per incremental decode cost | Reduce unnecessary reasoning without harming hard tasks | Candidate |
+| Graceful checkpoint-drain | Durable workflow/tool state, restart and safe resume | Allow cold engine updates without losing task progress | Candidate |
+| Semantic context compactor | Structured compact state with immutable raw evidence | Reduce repeated prefill from stale logs and histories | Candidate |
+| Evidence freshness + causal bisection | Version-aware staleness and controlled change attribution | Prevent stale claims and false causal conclusions | Candidate |
+
 ## Promotion rule
 
 Promote a Candidate only after exact target compatibility, reproducible tests, aggregate-goodput improvement, quality guardrails and rollback are demonstrated. Do not add replaced/rejected tools as parallel dependencies.
