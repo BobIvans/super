@@ -49,10 +49,31 @@ Always distinguish per-GPU, per-replica and whole-system numbers, and measured f
 20. How do you prevent a synchronized compaction wave when many sessions simultaneously hit memory pressure? Any production hysteresis, token-bucket or staged-preemption designs?
 21. Which agent tool brokers reliably prevent duplicate writes/tool calls while allowing agents to share findings, review each other and work in parallel?
 
-### F. Failure reports and project history
+### F. Aggregate swarm goodput
+25. Which fixed agentic traces best represent our real coding swarm, including prefill/decode mix, tool wait time, shared prefixes and long-context growth?
+26. At concurrency 8/16/32/64/128, what settings maximize aggregate output tok/s and verified task goodput while keeping p95/p99 latency and quality within limits?
+27. Does DSpark with five drafts and adaptive verification outperform fixed block verification on 1214 at each concurrency? What are real (not synthetic) acceptance curves?
+28. What proportion of total GPU time is prefill, decode, verification, queueing and idle time in multi-agent runs?
+
+### G. KV hierarchy and Engram
+29. On TP4, confirm actual pinned Engram host memory per rank and in aggregate. Does 256 GiB RAM leave sufficient NUMA-local headroom, or is 512 GiB needed for a DRAM KV tier?
+30. Does the vLLM OffloadingConnector support the exact DeepSeek V4.1 paged KV layout on gfx942? Compare HBM-only, CPU DRAM and file/SSD tiers at fixed aggregate workload.
+31. Compare LRU, reuse-frequency/LFU and session-aware retention on our trace. Which policy minimizes migration/re-prefill while maximizing completed tasks/hour?
+32. Is there a working BraidKV implementation, or only the paper? Can its layerwise load-deadline placement be integrated with the current runner without stalling decode?
+33. Which prefetch schemes have measured overlap on MI300X? What PCIe/NUMA/host-bandwidth cost appears at high concurrency?
+34. How do explicit session-completion signals and content-addressed shared-prefix identity affect KV retention and duplicate context storage?
+
+### H. SGLang TP4 prefill candidate
+35. What is the current status of #58337 and its stacked dependency #53097? Has the repeated ~20K prompt stall been fixed and CI passed?
+36. Does token-parallel prefill improve aggregate task goodput, not just median TTFT, on a realistic mixed prefill/decode swarm trace?
+37. Can the candidate run with DSpark and 1M context on MI300X TP4? Which exact commits and flags are required?
+38. Which gfx942 fixes from #40351 are merged into main, especially int64 paged-store offsets and long-duration radix-cache correctness?
+
+### I. Failure reports and project history
 22. Which open issues/PRs are blockers for MI300X gfx942, DeepSeek V4.1, DSpark, AITER and FlashInfer?
 23. Which apparently successful configurations fail at long context, first prefix hit, graph capture, high concurrency, worker restart or host-memory pressure?
-24. What benchmark setup has been misleading (synthetic acceptance, prompt distribution, per-GPU normalization, warmup, cache hit assumptions)?
+24. Which related DeepSeek V4 ROCm correctness bugs are confirmed fixed in current mainline, and which are only fork-local workarounds?
+39. What benchmark setup has been misleading (synthetic acceptance, prompt distribution, per-GPU normalization, warmup, cache hit assumptions)?
 
 ## Suggested X search queries
 
