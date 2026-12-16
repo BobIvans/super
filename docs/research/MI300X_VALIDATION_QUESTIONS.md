@@ -69,7 +69,27 @@ Always distinguish per-GPU, per-replica and whole-system numbers, and measured f
 37. Can the candidate run with DSpark and 1M context on MI300X TP4? Which exact commits and flags are required?
 38. Which gfx942 fixes from #40351 are merged into main, especially int64 paged-store offsets and long-duration radix-cache correctness?
 
-### I. Failure reports and project history
+### I. Routers and distributed orchestration
+40. On a single TP4 endpoint using all four MI300X, what measurable benefit would llm-d or Dynamo provide when there is no second full replica to route to?
+41. Which Dynamo vLLM KV-event features are tested on ROCm/gfx942, and which are only validated on CUDA or another model/GPU?
+42. What is the minimum GPU/node topology for useful prefill/decode disaggregation of this 552B checkpoint? Can each role independently fit the model and a usable KV pool?
+43. Does a combined llm-d + Dynamo deployment have one ingress/router owner, and which component owns service discovery, KV locality and P/D control?
+
+### J. Offload and context compression candidates
+44. Does LMCache's ROCm connector work with DeepSeek-V4.1-Flash-1214 paged KV and TP4? Compare it against vLLM native OffloadingConnector using our trace at low and high HBM pressure.
+45. Which LMCache version/build requires PYTHONHASHSEED=0 and what cache-key behavior changes across workers?
+46. Does Copium compress the actual SUPER tool outputs/schema/context used in our coding agents? Measure tokens saved, CPU/proxy overhead, recall, accepted-patch rate and retrieval/reversal correctness.
+47. Does any exact QuantCore project/repository implement the described dynamic 4/3/2-bit KV quantization? What model layouts and ROCm architectures are supported?
+48. Does SparseEngine have a reproducible MI300X/gfx942 port for DeepSeek V4.1, or only paper-level results on other hardware/models?
+49. Which Connex vLLM/SGLang plugin versions are upstream/merged, and what hardware/network/model combinations have been reproduced beyond A40/Llama demos?
+
+### K. Agent-led optimization
+50. Which tools can safely expose vLLM queue, KV, prefill/decode, graph and GPU-utilization signals to an external benchmark controller?
+51. How can an experiment runner lease all four TP4 GPUs, version candidate containers, collect raw traces and automatically roll back without competing with live serving?
+52. Which agent swarm systems support independent branches/worktrees, benchmark ownership, artifact lineage and review gates?
+53. How should the optimizer allocate a dynamic budget between live serving, correctness evaluation and performance experiments without contaminating benchmark results?
+
+### L. Failure reports and project history
 39. Which open issues/PRs block MI300X gfx942, DeepSeek V4.1, DSpark, AITER or FlashInfer?
 40. Which apparently successful configurations fail at long context, prefix hits, graph capture, high concurrency, restarts or host-memory pressure?
 41. Which related DeepSeek V4 ROCm correctness bugs are fixed in current mainline versus fork-only patches?
