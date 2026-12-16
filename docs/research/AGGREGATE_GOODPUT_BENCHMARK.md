@@ -2,6 +2,8 @@
 
 **Goal:** maximize verified aggregate work completed by one DeepSeek-V4.1-Flash-1214 service across four MI300X GPUs. Single-stream latency is secondary.
 
+The executable candidate queue is tracked in [MI300X Experiment Catalog](MI300X_EXPERIMENT_CATALOG.json). The catalog is a preparation backlog; entries are not measured results until a Benchmark Runner records a run and evidence.
+
 ## Primary metrics
 
 1. **Verified task goodput:** independently verified tasks completed per hour on a fixed workload mix.
