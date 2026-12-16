@@ -4,7 +4,7 @@ This file is the persistent instruction source for every coding, research, bench
 
 ## 1. Read before acting
 
-Before research or code changes, read:
+Before architecture research, tool discovery or compatibility claims, read the reusable skill at .agents/skills/architecture-landscape-research/SKILL.md. Before code changes, read:
 1. \`ROADMAP.md\` — current building blocks only.
 2. \`ARCHITECTURE_DECISIONS.md\` — history, alternatives, evidence and known reversals.
 3. The relevant specification under \`docs/\`.
@@ -85,7 +85,7 @@ Report:
 - tool latency and retries;
 - useful completed work and verification result.
 
-Primary objective: maximize aggregate verified swarm goodput across the full four-GPU replica. Track completed verified tasks/hour, accepted patches/hour, aggregate output/decode tok/s and prefill tok/s on a fixed workload mix. Single-stream latency is secondary, with p95/p99 and starvation as guardrails. Never optimize raw token volume at the expense of useful completed work or quality.
+Primary objective: maximize aggregate verified swarm goodput across the full four-GPU replica. Use the architecture-landscape-research skill for external tool/compatibility discovery and the Agent-Driven Inference Optimization design for hardware experiments. Track completed verified tasks/hour, accepted patches/hour, aggregate output/decode tok/s and prefill tok/s on a fixed workload mix. Single-stream latency is secondary, with p95/p99 and starvation as guardrails. Never optimize raw token volume at the expense of useful completed work or quality.
 
 For context compaction, preserve task goal, constraints, decisions, evidence, unresolved questions, tool state and artifact references. Do not compact all sessions simultaneously. A suspended task must be resumable without losing its goal.
 
@@ -102,6 +102,8 @@ For context compaction, preserve task goal, constraints, decisions, evidence, un
 The architecture steward (or explicitly assigned architect) owns canonical document edits. Other agents submit proposed decision records or evidence; multiple agents must not concurrently rewrite the roadmap.
 
 ## 8. Benchmark integrity
+
+For isolated TP4 measurements, the benchmark controller leases all four GPUs as one unit. Research, code preparation, CPU tests and log analysis may run in parallel, but do not run competing GPU experiments against the same four cards unless contention is the declared test variable. All agent inference requests should share the single serving endpoint and be measured as one swarm workload.
 
 Record exact model revision, weights/quantization, GPU SKU/count, topology, ROCm, driver, runtime, commit, image digest, launch command, input/output distribution, concurrency, warmup, sample count and metric definitions.
 
