@@ -1,0 +1,85 @@
+# MI300X / DeepSeek-V4.1-Flash-1214 — External Validation Questions
+
+**Purpose:** collect evidence before renting hardware. Ask maintainers and practitioners for exact configurations, commits, logs and measurements. Social posts are leads, not proof.
+
+## Evidence requested in every answer
+
+Ask respondents to include:
+- exact GPU SKU, physical GPU count and topology (TP/EP/DP/DCP);
+- exact checkpoint (0909 / 1017 / 1214), weight format and KV/indexer dtype;
+- serving engine, commit/tag, ROCm/driver/PyTorch versions and container digest;
+- complete launch command and environment variables;
+- workload, prompt/output distribution, warmup, sample count and concurrency;
+- TTFT and TPOT/ITL percentiles, prefill tok/s, decode tok/s and whole-replica throughput;
+- HBM/KV usage, host RAM/bandwidth and correctness/quality results;
+- public issue/PR, config or raw logs that reproduce the claim.
+
+Always distinguish per-GPU, per-replica and whole-system numbers, and measured from projected/synthetic values.
+
+## Questions for X, GitHub Discussions and project maintainers
+
+### A. Exact MI300X TP4 baseline
+1. Has anyone run DeepSeek-V4.1-Flash-1214 on **4 × MI300X (gfx942), TP4**? Please share exact commit, image digest, launch command and raw throughput/latency.
+2. Is the current vLLM MI300X recipe fully verified on 1214, or only format/memory-layout compatible with a 0909/1017 benchmark lane?
+3. Which ROCm nightly, driver, PyTorch and vLLM commit are currently stable for MI300X TP4? Which combinations fail?
+4. What host RAM capacity, NUMA binding, pinned-memory settings and memory bandwidth are needed for Engram CPU offload at TP4?
+
+### B. Decode, speculation and kernels
+5. The MI300X AgentX preset removes \`--monokernel\` for TP4 but keeps a TP8 lane. Is there a tested TP4 patch/branch that enables it safely on four MI300X? What are memory overhead and latency results?
+6. What DSpark draft count and real acceptance length do you observe on checkpoint 1214 at concurrency 1, 4, 8, 16 and 32? Are throughput reports using synthetic acceptance controls?
+7. On gfx942, which AITER MoE path is selected (CK vs Triton), and which explicit settings improve throughput without hurting correctness?
+8. Which FlashInfer MLA/sparse-attention/decode kernels actually support DeepSeek V4.1's paged KV layout on gfx942? Please provide the working flags, commit and comparison against AITER/native vLLM.
+9. What attention/indexer backend is best at low vs high concurrency on MI300X TP4? Provide latency/throughput curves, not only a peak.
+
+### C. Alternative engines and cache
+10. Has anyone served this exact model on SGLang + MI300X/gfx942 (not MI355X)? Which preview image/commit, flags and known failures?
+11. Does RadixAttention work with V4.1's paged KV layout on ROCm? Which operations are cached: prefill only, decode, or both?
+12. Has HiCache been tested on MI300X ROCm for this model? What L2 host-pinned and L3 storage tiers are usable, and what are the transfer/replay costs?
+13. Are there reproducible Moreh/MoAI or other serving results for this exact model and four MI300X? Which kernels/features account for the gain?
+
+### D. Parallelism and four-GPU topology
+14. On exactly four MI300X, has TP4 beaten any EP/DP/DCP arrangement for this checkpoint and workload? Share the concurrency frontier and memory use.
+15. Is any 2-prefill + 2-decode disaggregation feasible without a working TP2 model instance? What minimal GPU count and per-role parallelism are required?
+16. Does SPX/NPS1 outperform NPS4 for one TP4 model workload on MI300X? Please include NUMA locality, HBM throughput and inter-GPU communication measurements. We are not splitting the cards to run helper models.
+
+### E. Dynamic context and swarm scheduling
+17. Which runtime APIs expose live KV blocks, per-session context usage, admission control, pause/resume and safe eviction on vLLM ROCm?
+18. What context compaction/checkpoint format has proven safe for long coding-agent tasks? How do you validate that summaries preserve constraints, decisions, tool state and task correctness?
+19. Which policy works best for deciding whose context to compact/offload first: marginal progress per KV byte, priority, age, cache reuse, deadline or dependency impact?
+20. How do you prevent a synchronized compaction wave when many sessions simultaneously hit memory pressure? Any production hysteresis, token-bucket or staged-preemption designs?
+21. Which agent tool brokers reliably prevent duplicate writes/tool calls while allowing agents to share findings, review each other and work in parallel?
+
+### F. Failure reports and project history
+22. Which open issues/PRs are blockers for MI300X gfx942, DeepSeek V4.1, DSpark, AITER and FlashInfer?
+23. Which apparently successful configurations fail at long context, first prefix hit, graph capture, high concurrency, worker restart or host-memory pressure?
+24. What benchmark setup has been misleading (synthetic acceptance, prompt distribution, per-GPU normalization, warmup, cache hit assumptions)?
+
+## Suggested X search queries
+
+Use separate targeted searches rather than one broad "best setup" question:
+
+- \`"DeepSeek-V4.1-Flash" "MI300X" TP4\`
+- \`"DeepSeek-V4.1-Flash-1214" ROCm\`
+- \`"MI300X" "DSpark" vLLM\`
+- \`"MI300X" "monokernel" TP4\`
+- \`"gfx942" AITER MXFP4 DeepSeek\`
+- \`"gfx942" FlashInfer MLA sparse\`
+- \`"DeepSeek V4.1" SGLang MI300X\`
+- \`"MI300X" "Engram" pinned memory\`
+- \`"DeepSeek V4.1" HiCache ROCm\`
+- \`"MI300X" prefill decode disaggregation\`
+
+When posting, ask for a reproducible config and actual run artifacts. Avoid asking respondents to endorse a whole stack without isolating the variable.
+
+## How to triage replies
+
+| Reply evidence | Treatment |
+|---|---|
+| Exact 4 × MI300X + 1214 + reproducible commit/log | Strong candidate for direct replication |
+| Exact MI300X, but 0909/1017 | Useful baseline; repeat on 1214 |
+| MI355X/MI325X only | Related evidence; not assumed compatible |
+| Generic "ROCm works" or a tok/s headline | Lead only; ask for config and metric definition |
+| Linear scaling projection | Not a measurement |
+| No checkpoint/commit/command/workload | Unverified; keep out of Selected decisions |
+
+External research narrows the experiment matrix. It cannot replace direct tests on the rented 4 × MI300X system.
