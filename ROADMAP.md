@@ -12,9 +12,11 @@
 | DSpark 5 + verification A/B | Speculative decode; fixed vs adaptive | Increase aggregate decode output | Candidate |
 | FlashInfer kernel lab | A/B supported attention/decode operations | Find kernel-level gains | Candidate |
 | SGLang TP4 token-parallel prefill | Alternative prefill path | 1214 TP4 tests show lower median TTFT; stalls unresolved | Candidate |
-| vLLM CPU/FS KV tiering | Offload inactive KV blocks | Increase session capacity; verify ROCm layout | Candidate |
+| KV offload A/B (native connector / LMCache) | Move cold KV out of HBM | MI300X agentic stress result; exact 1214 untested | Candidate |
+| Copium tool/context compression | Compact repeated tool outputs before prefill | Potentially reduce prefill work; quality/overhead need tests | Candidate |
 | Workload-aware KV placement | Reuse-frequency / BraidKV-style load deadlines | Reduce reload stalls and prefill delay | Candidate |
 | Adaptive Resource Governor | Allocate context, KV and compute dynamically | Maximize live goodput under HBM pressure | Candidate |
+| Agent-led optimization lab | Coordinate research, patch, test and benchmark agents | Use idle resources for measured tuning | Candidate |
 | Tool Execution Broker | Coordinate shared side effects | Safe parallel execution | Candidate |
 | Shared task/artifact graph + isolated workspaces | Share knowledge without write conflicts | Increase useful collaboration | Candidate |
 | Lifecycle/event telemetry | Track progress, blockers, resource pressure and recovery | Make swarm observable | Candidate |
