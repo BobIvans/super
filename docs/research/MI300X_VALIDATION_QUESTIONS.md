@@ -90,10 +90,10 @@ Always distinguish per-GPU, per-replica and whole-system numbers, and measured f
 53. How should the optimizer allocate a dynamic budget between live serving, correctness evaluation and performance experiments without contaminating benchmark results?
 
 ### L. Failure reports and project history
-39. Which open issues/PRs block MI300X gfx942, DeepSeek V4.1, DSpark, AITER or FlashInfer?
-40. Which apparently successful configurations fail at long context, prefix hits, graph capture, high concurrency, restarts or host-memory pressure?
-41. Which related DeepSeek V4 ROCm correctness bugs are fixed in current mainline versus fork-only patches?
-42. Which benchmark setups are misleading (synthetic acceptance, prompt mix, per-GPU normalization, warmup or assumed cache hits)?
+55. Which open issues/PRs block MI300X gfx942, DeepSeek V4.1, DSpark, AITER or FlashInfer?
+56. Which apparently successful configurations fail at long context, prefix hits, graph capture, high concurrency, restarts or host-memory pressure?
+57. Which related DeepSeek V4 ROCm correctness bugs are fixed in current mainline versus fork-only patches?
+58. Which benchmark setups are misleading (synthetic acceptance, prompt mix, per-GPU normalization, warmup or assumed cache hits)?
 
 ## Suggested X search queries
 
