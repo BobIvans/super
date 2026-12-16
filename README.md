@@ -8,7 +8,7 @@ A hardware-aware inference and agent-swarm infrastructure project targeting one 
 - [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md) — decision history, alternatives, evidence and reversals.
 - [AGENTS.md](AGENTS.md) — operating contract for human and AI contributors.
 - [Research questions](docs/research/MI300X_VALIDATION_QUESTIONS.md) — external validation and benchmark evidence to collect.
-- [MI300X Experiment Catalog](docs/research/MI300X_EXPERIMENT_CATALOG.json) — 26 prioritized hardware and swarm experiments with hypotheses, dependencies, metrics and stop rules.
+- [MI300X Experiment Catalog](docs/research/MI300X_EXPERIMENT_CATALOG.json) — 38 prioritized hardware and swarm experiments with hypotheses, dependencies, metrics and stop rules.
 - [Aggregate goodput plan](docs/research/AGGREGATE_GOODPUT_BENCHMARK.md) — fixed workload, metrics and staged A/B tests.
 - [Architecture landscape research skill](.agents/skills/architecture-landscape-research/SKILL.md) — mandatory tool/compatibility discovery procedure.
 - [Agent-driven optimization](docs/architecture/AGENT_DRIVEN_OPTIMIZATION.md) — post-bring-up experiment swarm, GPU leases and promotion gates.
@@ -19,6 +19,6 @@ A hardware-aware inference and agent-swarm infrastructure project targeting one 
 - [SUPER Goodput Optimization skill](.agents/skills/super-goodput-optimization/SKILL.md) — mandatory universal agent objective and optimization loop.
 - [Repository Archaeology skill](.agents/skills/repository-archaeology/SKILL.md) — inspect old docs, backlogs, tests, failed/abandoned work and Git history.
 - [Controlled GPU Experiments skill](.agents/skills/controlled-gpu-experiments/SKILL.md) — registry, exclusive lease and reproducible runner protocol.
-- [Experiment/lease/result schemas](docs/schemas/) — machine-readable contracts for future implementation.
+- [Experiment/lease/result schemas](docs/schemas/) — machine-readable contracts for future implementation, including co-evolution telemetry events.
 
 Architecture is provisional. No candidate becomes selected without compatibility evidence and a reproducible test on the target hardware/model combination.
