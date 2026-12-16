@@ -107,3 +107,12 @@ Repository archaeology is complete only when the agent returns:
 - ranked next experiments.
 
 If access to part of the repository, issue history or test artifacts is unavailable, state that gap explicitly rather than treating it as empty.
+
+
+## Evidence freshness and historical recovery
+
+For every reused result, capture its exact runtime manifest, model/checkpoint, GPU architecture, ROCm/driver, engine/kernel commit, flags, connector/layout and workload. Compare those dependencies with the current target before applying the result.
+
+A critical model, KV-layout, ABI, engine API or kernel change may invalidate compatibility evidence; mark it STALE_RETEST_REQUIRED while preserving the original record. A time-decay score may lower confidence, but age alone does not prove a result false. Old rejected or abandoned work becomes RETEST_ELIGIBLE only when a specific changed assumption, mechanism or dependency justifies reconsideration.
+
+Never treat an abandoned test as wasted history. Recover what capability it tested, what conditions caused it to fail, whether its interface can be reused and the cheapest falsification test under the current stack.
