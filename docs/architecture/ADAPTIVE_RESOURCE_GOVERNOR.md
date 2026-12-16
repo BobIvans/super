@@ -110,6 +110,21 @@ Keep knowledge sharing permissive: agents may read shared evidence, request help
 
 Use task ownership and specialization rather than equal token budgets. Allow dynamic peer assistance when it has positive expected value, but avoid duplicated parallel work through task claims, artifact references and dependency tracking. Retain independent review capacity for high-risk changes.
 
+## Optimization budget and GPU lease
+
+ARG should distinguish the **serving budget** from the **optimization budget**.
+
+- Serving budget: live agent requests, prefill/decode, live KV and urgent tasks.
+- Optimization budget: diagnostics, correctness evaluations and controlled performance experiments.
+- The governor may increase the optimization budget when live demand is low and reduce it first when live serving pressure rises.
+- A TP4 benchmark owns the complete four-GPU lease. Do not split the cards among per-agent experiments; the target model needs all four cards as one serving resource.
+- Research, patch preparation, static tests and result analysis can run in parallel on CPU/control-plane resources.
+- GPU experiments are serialized for clean attribution. Concurrent GPU loads are allowed only as a declared multi-tenant/contended workload, not as isolated optimization measurements.
+- During normal serving, many agents share one inference endpoint and are dynamically batched by the engine. Do not start a separate model instance per agent.
+- Kernel/runtime code changes require a versioned candidate image and a scheduled full-node experiment/restart. Never mutate the live engine in place.
+
+See [Agent-Driven Inference Optimization](AGENT_DRIVEN_OPTIMIZATION.md) for the lifecycle, roles, experiment registry and promotion gates.
+
 ## Required metrics
 
 Aggregate goodput is the optimization target: verified tasks/hour and accepted patches/hour on a fixed swarm trace. Aggregate output/decode and prefill tok/s are supporting serving metrics; single-stream latency is secondary.
