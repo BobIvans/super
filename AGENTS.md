@@ -5,9 +5,9 @@ This file is the persistent instruction source for every coding, research, bench
 ## 1. Read before acting
 
 Before architecture research, tool discovery or compatibility claims, read the reusable skill at .agents/skills/architecture-landscape-research/SKILL.md. Before code changes, read:
-1. \`ROADMAP.md\` — current building blocks only.
-2. \`ARCHITECTURE_DECISIONS.md\` — history, alternatives, evidence and known reversals.
-3. The relevant specification under \`docs/\`.
+1. `ROADMAP.md` — current building blocks only.
+2. `ARCHITECTURE_DECISIONS.md` — history, alternatives, evidence and known reversals.
+3. The relevant specification under `docs/`.
 
 The target is one DeepSeek-V4.1-Flash-1214 service across four MI300X GPUs. Do not introduce a second model or auxiliary-model GPU partition unless the project owner changes this scope.
 
@@ -20,7 +20,7 @@ The target is one DeepSeek-V4.1-Flash-1214 service across four MI300X GPUs. Do n
 
 Do not promote a Candidate to Selected because a README, social post, benchmark headline or another agent recommends it. Require exact compatibility and reproducible evidence.
 
-Only selected blocks and active candidates belong in \`ROADMAP.md\`. Keep rejected, replaced and deferred options in \`ARCHITECTURE_DECISIONS.md\` with a short reason.
+Only selected blocks and active candidates belong in `ROADMAP.md`. Keep rejected, replaced and deferred options in `ARCHITECTURE_DECISIONS.md` with a short reason.
 
 ## 3. Agent roles
 
@@ -38,10 +38,10 @@ An agent must state its role, task, expected artifact, acceptance criteria and r
 
 Track each task/agent through explicit states:
 
-\`CREATED → READY → ASSIGNED → RUNNING → REVIEW → COMPLETED\`
+`CREATED → READY → ASSIGNED → RUNNING → REVIEW → COMPLETED`
 
 Additional recoverable states:
-\`WAITING_RESOURCE\`, \`WAITING_TOOL\`, \`BLOCKED\`, \`SUSPENDED\`, \`FAILED\`, \`CANCELLED\`.
+`WAITING_RESOURCE`, `WAITING_TOOL`, `BLOCKED`, `SUSPENDED`, `FAILED`, `CANCELLED`.
 
 Emit structured progress events when:
 - work starts or changes phase;
@@ -95,8 +95,8 @@ For context compaction, preserve task goal, constraints, decisions, evidence, un
 2. Gather primary evidence and check exact SKU/checkpoint/engine/commit compatibility.
 3. Compare the candidate against the current selected block.
 4. State the measurable advantage and regressions.
-5. Add chronology and alternatives to \`ARCHITECTURE_DECISIONS.md\`.
-6. Change \`ROADMAP.md\` only if the active current build direction changes.
+5. Add chronology and alternatives to `ARCHITECTURE_DECISIONS.md`.
+6. Change `ROADMAP.md` only if the active current build direction changes.
 7. Submit the smallest independent PR; include test/benchmark evidence and rollback notes.
 
 The architecture steward (or explicitly assigned architect) owns canonical document edits. Other agents submit proposed decision records or evidence; multiple agents must not concurrently rewrite the roadmap.
