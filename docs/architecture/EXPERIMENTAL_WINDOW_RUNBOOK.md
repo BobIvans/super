@@ -169,7 +169,7 @@ Move any P0 failure to the front. Defer P4 work unless the target topology has c
 
 Do not build a distributed platform before the single-node experiment loop works. Implement the minimum closed loop first, then add swarm intelligence features without blocking hardware validation.
 
-1. **Contracts and queue catalog:** use the experiment, lease and result schemas plus [the 26-item MI300X experiment catalog](../research/MI300X_EXPERIMENT_CATALOG.json). Add immutable runtime and workload manifests.
+1. **Contracts and queue catalog:** use the experiment, lease and result schemas plus [the 38-item MI300X experiment catalog](../research/MI300X_EXPERIMENT_CATALOG.json). Add immutable runtime and workload manifests.
 2. **Minimal Experiment Registry:** persist experiment records, append-only state events, task dependencies, run IDs and artifact hashes. Provide an API/CLI to create, claim, queue, update and inspect experiments.
 3. **GPU Lease Controller:** one atomic four-device lease, owner heartbeat, monotonically increasing fencing token, stale-owner reconciliation and verified release. Prohibit all direct worker access.
 4. **Benchmark Runner and Observer:** accept only a validated manifest + active lease; capture environment fingerprint; launch/stop candidate containers; collect request and hardware telemetry; store raw artifacts and result records.
