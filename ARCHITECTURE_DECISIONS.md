@@ -257,3 +257,126 @@ Research results are workload-specific:
 16. [BraidKV](https://arxiv.org/abs/2612.16196)
 17. [AMD FlashInfer operation support](https://rocm.docs.amd.com/projects/flashinfer/en/latest/what-is-flashinfer.html)
 18. [vLLM KV OffloadingConnector](https://docs.vllm.ai/en/latest/features/kv_offloading_usage.html)
+
+
+## 2026-12-16 — Block 3: orchestration, cross-agent cache, tiering and context-compression landscape
+
+### Objective and architecture boundary
+
+The primary objective remains maximum aggregate verified swarm goodput on the four-GPU TP4 serving system. Do not equate exact prefix KV reuse, cross-worker KV transfer/offload, semantic context sharing between agents, text/tool-output compression, and model KV quantization. They operate at different boundaries and require different correctness tests. Native prefix caching reuses compatible exact token prefixes; it is not a general mechanism for injecting semantically similar KV states between different agent conversations.
+
+### llm-d — deferred for the initial single TP4 replica
+
+Evidence:
+- [vLLM llm-d integration docs](https://docs.vllm.ai/en/stable/deployment/integrations/llm-d/) describe llm-d as a Kubernetes-native framework coordinating a fleet of vLLM instances.
+- Its prefix-aware router sends a request to a replica with a matching prefix. The published 3× output-throughput / 2× TTFT result is for Llama 3.1 70B on AMD MI300X versus round-robin, not DeepSeek 1214.
+- The router's unit of choice is a replica/worker endpoint. Our initial four cards are required by one TP4 model replica; there is no second full replica among those same four cards to route to.
+
+**Decision:** Deferred. Do not put llm-d in the initial four-GPU runtime. Revisit for a Kubernetes multi-replica / multi-node deployment, where there are multiple full model endpoints or independently scalable prefill/decode pools. Prefix-aware routing must be measured against the actual number of replicas and shared-prefix hit rate.
+
+### NVIDIA Dynamo — useful router capabilities, but not an initial dependency
+
+Evidence:
+- Current [Dynamo native KV offloading docs](https://docs.nvidia.com/dynamo/knowledge-base/modular-components/backends/v-llm/native-kv-offloading) document vLLM KV events and event-driven KV routing. The support matrix marks aggregated event-driven routing validated, TP>1 validated at TP2, shared-pool routing still in progress, and P/D with MultiConnector not yet fully validated.
+- The current vLLM DeepSeek V4.1 recipe documents a Dynamo sidecar path, but its explicit benchmark caveat says the B300 Dynamo deployment used the original 0909 checkpoint; 1017 and 1214 were not covered by that validation. It is not proof of Dynamo + 4 × MI300X + 1214.
+- A router needs meaningful worker/replica choices to improve locality. A single TP4 vLLM endpoint has no alternate replica to route to.
+- The proposed 2+2 prefill/decode split is not feasible for the initial MI300X setup under the current recipe's TP2 memory result. It cannot be made valid merely by adding a router.
+
+**Decision:** Deferred for the initial node. Keep as a future multi-replica/KV-event routing candidate only after a supported worker topology exists. Do not run Dynamo and llm-d as two competing frontends. Any combined design must define one ingress/router owner and explicitly tested integration boundaries.
+
+### llm-d vs Dynamo — not a plug-and-play stack pair
+
+[Kaito PR #1995](https://github.com/kaito-project/kaito/pull/1995), merged 2026-04-30, is a Kubernetes integration comparison. It recommends llm-d for that project's K8s-native P/D deployment because of its Gateway API/InferencePool alignment and looser coupling; it describes Dynamo as requiring its own NATS/service-discovery infrastructure. This is a deployment-specific recommendation, not a universal proof that one is faster or that both can automatically be combined.
+
+**Decision:** Treat them as alternative orchestration/control-plane approaches until a concrete topology calls for composition. Sharing a Gateway API endpoint concept does not make their routing, membership, KV-event and lifecycle control planes interchangeable.
+
+### LMCache — high-priority KV-offload candidate, not an unconditional win
+
+[LMCache's MI300X benchmark](https://blog.lmcache.ai/en/2026/05/12/benchmarking-lmcache-for-multi-turn-agentic-workloads-on-amd-mi300x/) used 739 anonymized Claude Code traces, MiniMax-M2.5, 2 × MI300X and vLLM 0.19.0 with LMCache built for ROCm.
+
+Under the reported stress case (32 users, 100K context), CPU-DRAM LMCache versus HBM-only prefix caching delivered 3.0× lower average TTFT and 2.3× more completed requests. The same report says HBM prefix cache wins at low load; LMCache overhead is not worthwhile when the working set fits in HBM. It also reports that PYTHONHASHSEED=0 is required for consistent cache keys.
+
+**Decision:** Candidate, prioritized for a controlled comparison with the native vLLM OffloadingConnector on our fixed 1214 workload. Do not assume the MiniMax/2-GPU result transfers to DeepSeek 1214 TP4, and do not add LMCache as a dependency until the exact paged KV layout, connectors and ROCm build are verified.
+
+### Apohara ContextForge — reject cross-agent KV sharing as the default performance path
+
+The project exists and exposes a vLLM plugin, safety/JCR code and compression components. However, its own current [README and GATE #0 report](https://github.com/SuarezPM/Apohara_Context_Forge) record that its mechanical ROMY cross-agent KV-sharing hypothesis was abandoned after a one-MI300X comparison against vLLM Automatic Prefix Caching: about 21.8% lower aggregate throughput and 147% higher TTFT than APC alone. The project repositions ROMY as a judge-isolation/safety contract, not a cache-speedup mechanism.
+
+The published [vLLM plugin package](https://pypi.org/project/apohara-vllm-plugin/) also states that its default plugin surface can be no-op telemetry unless real ContextForge dependencies are injected, and that cross-worker KV transfer is wired separately through a KV-transfer connector such as LMCache.
+
+**Decision:** Rejected as a default cross-agent KV-throughput layer. Do not put Apohara + LMCache into the active stack on the assumption that Apohara performs the transfer. Revisit its safety/isolation and prompt-compression components only as separate experiments with explicit quality and latency tests; no 1214 TP4 combined result is established.
+
+### Copium — candidate for tool-output/context compression, not KV quantization
+
+[Copium](https://github.com/iKislay/copium) is an existing local proxy/context-management project. Its README describes tool-output and schema compression, repeated-output deduplication, shared context, incremental checkpoints and reversible retrieval. It reports its own benchmarks/production telemetry, including about 52 ms median proxy overhead and a 4.8% median compression rate across all requests, with larger savings on heavy tool workloads. Its own HTML extraction benchmark falls from F1 0.958 to 0.919, so “zero quality loss” must not be assumed.
+
+**Decision:** Candidate for a bounded application-layer A/B test. It can reduce prompt/pre-fill work by compacting tool outputs and context before inference, but it does not compress the model's live GPU KV tensor pool in the same way as KV quantization or offload. Test on representative SUPER tool outputs, with exact retrieval/checkpoint tests and task-quality gates. Do not trust the headline compression ratio as a guaranteed swarm throughput gain.
+
+### SparseEngine — research-stage alternative engine
+
+[SparseEngine, arXiv:2609.39068](https://arxiv.org/abs/2609.39068), describes a ground-up sparse-first inference engine with 15 methods, Chain Cache and prefix-cache pruning. Its paper reports large gains for its tested methods/workloads; no direct DeepSeek-1214 + gfx942/MI300X validation has been established in this audit. It is an engine-level alternative, not a drop-in vLLM cache plugin.
+
+**Decision:** Deferred research candidate. Do not replace vLLM or mix its cache representations into the current runtime without a complete model/backend compatibility port and exact-hardware correctness/performance tests.
+
+### Connex — future scale-out/failover candidate
+
+[Connex](https://github.com/HeterInfra/connex) provides endpoint mobility and failure/replica migration primitives, with vLLM/SGLang plugins for documented PP, PD, TP, EP and agent-session scenarios. Its published measured examples include Llama-3-8B on A40/InfiniBand and multi-replica pipeline tests; they are not MI300X + DeepSeek 1214 results. Agent-session migration may re-prefill lost KV state.
+
+**Decision:** Deferred until multi-node or elastic-replica deployment is a real requirement. It is not a KV-sharing speedup or a requirement for one local TP4 model endpoint.
+
+### QuantCore — unverified identity/claim
+
+The supplied “QuantCore” 4→3→2-bit dynamic KV compression claim could not be tied to a verifiable repository, paper or maintainer source during this audit.
+
+**Decision:** Unverified; not in Roadmap. Add only when an exact URL/project identity and reproducible target compatibility evidence are supplied.
+
+### Other proposed application-layer tools
+
+- **optillm:** Best-of-N/MCTS can add extra inference requests and tokens. Candidate only for task classes where quality gain per GPU-second outweighs the compute cost; not a global throughput optimization.
+- **DSPy:** offline prompt/program optimization; orthogonal to serving. Test for fewer prompt tokens or higher task success, but do not add as a runtime dependency.
+- **Letta:** persistent agent memory/state, not a GPU/KV scheduler. Defer until a concrete durable-memory requirement and state interface are defined.
+- **Qdrant / rerankers / Docling / LLMLingua-2:** application retrieval and prompt-preparation tools. Select per workload only after end-to-end goodput and retrieval-quality tests; not a mandatory inference foundation.
+
+### Agent-led optimization system — new architecture candidate
+
+Add a controlled optimization swarm after the first stable server launch:
+- parallel research/compatibility/patch/static-test/log-analysis agents;
+- one experiment registry and one GPU-lease controller;
+- one benchmark run at a time across all four GPUs for isolated TP4 measurements;
+- many agent requests batched together through the single serving endpoint for realistic concurrency tests;
+- independent correctness reviewer and architecture steward;
+- branch/image-based promotion with rollback.
+
+This is not “one GPU per agent”. Four MI300X are the shared TP4 inference resource. Research and code preparation can run in parallel on CPU/control-plane resources; GPU tests must be serialized or intentionally run as a contention workload. No agent may silently rewrite the live serving build.
+
+Full plan: [docs/architecture/AGENT_DRIVEN_OPTIMIZATION.md](docs/architecture/AGENT_DRIVEN_OPTIMIZATION.md). Reusable discovery procedure: [.agents/skills/architecture-landscape-research/SKILL.md](../.agents/skills/architecture-landscape-research/SKILL.md).
+
+### Roadmap status changes from Block 3
+
+| Building block | Status | Reason |
+|---|---|---|
+| Architecture landscape research skill | Selected (process) | Reproducible external compatibility discovery |
+| Agent-led optimization lab | Candidate | Parallel research + controlled full-node tuning |
+| LMCache CPU KV offload | Candidate | MI300X agentic stress benchmark; exact 1214 TP4 untested |
+| Copium tool/context compression | Candidate | Reduce repeated tool-output prefill; quality/overhead need tests |
+| llm-d | Deferred | Requires multi-replica/Kubernetes topology to exploit routing |
+| Dynamo KV router | Deferred | One TP4 endpoint has no routing locality choice; 1214 MI300X validation absent |
+| Apohara ROMY cross-agent KV sharing | Rejected | Its own GATE #0 lost to native APC |
+| SparseEngine | Deferred | Replacement engine; no gfx942/1214 result established |
+| Connex | Deferred | Multi-node mobility/failover, not initial single-node need |
+| QuantCore 4→3→2-bit claim | Unverified | No exact project/source identified |
+
+## Additional source register
+
+19. [llm-d integration and MI300X benchmark summary](https://docs.vllm.ai/en/stable/deployment/integrations/llm-d/)
+20. [Dynamo native KV offload/router support matrix](https://docs.nvidia.com/dynamo/knowledge-base/modular-components/backends/v-llm/native-kv-offloading)
+21. [Kaito Dynamo vs llm-d comparison PR #1995](https://github.com/kaito-project/kaito/pull/1995)
+22. [LMCache MI300X multi-turn agentic benchmark](https://blog.lmcache.ai/en/2026/05/12/benchmarking-lmcache-for-multi-turn-agentic-workloads-on-amd-mi300x/)
+23. [Apohara ContextForge current README / GATE #0](https://github.com/SuarezPM/Apohara_Context_Forge)
+24. [Apohara vLLM plugin](https://pypi.org/project/apohara-vllm-plugin/)
+25. [Copium repository](https://github.com/iKislay/copium)
+26. [SparseEngine paper](https://arxiv.org/abs/2609.39068)
+27. [Connex repository](https://github.com/HeterInfra/connex) and [SIGCOMM project summary](https://yanyinglin.github.io/projects/connex/)
+28. [Reddit: NVMe tier vs DRAM for agentic KV (MI355X/MoRI, not MI300X)](https://www.reddit.com/r/Vllm/comments/1ya2t0f/we_skipped_the_host_dram_tier_and_put_vllms/)
+29. [Reddit: sub-agent KV swap discussion (community report, not vLLM proof)](https://www.reddit.com/r/LocalLLaMA/comments/1vo5im4/what_kv_cache_tricks_do_you_guys_do_with_your/)
+30. [Reddit: prefix cache miss diagnostics discussion](https://www.reddit.com/r/Vllm/comments/1xt518x/why_did_my_vllm_sglang_prefix_cache_miss_an/)
