@@ -380,3 +380,28 @@ Full plan: [docs/architecture/AGENT_DRIVEN_OPTIMIZATION.md](docs/architecture/AG
 28. [Reddit: NVMe tier vs DRAM for agentic KV (MI355X/MoRI, not MI300X)](https://www.reddit.com/r/Vllm/comments/1ya2t0f/we_skipped_the_host_dram_tier_and_put_vllms/)
 29. [Reddit: sub-agent KV swap discussion (community report, not vLLM proof)](https://www.reddit.com/r/LocalLLaMA/comments/1vo5im4/what_kv_cache_tricks_do_you_guys_do_with_your/)
 30. [Reddit: prefix cache miss diagnostics discussion](https://www.reddit.com/r/Vllm/comments/1xt518x/why_did_my_vllm_sglang_prefix_cache_miss_an/)
+
+
+## Capability contract retained after Apohara ROMY rejection
+
+The rejection of Apohara ContextForge's ROMY cross-agent KV-sharing performance path does **not** mean SUPER should abandon the function it was meant to provide.
+
+**Retained capability: Shared Context Efficiency Layer.** Reduce duplicated context preparation, prefill work and memory overhead across agents while preserving provenance, exactness and task quality. Keep implementations replaceable and test these mechanisms separately:
+
+1. Native automatic prefix caching for exact compatible token prefixes.
+2. Application-level context compilation, canonicalization, tool-output deduplication and reversible retrieval.
+3. Durable shared artifacts and task/evidence retrieval, which may reduce repeated discovery and prompt assembly but still incur prefill when text is re-injected.
+4. Compatible KV offload/transfer between supported tiers or workers, with matching model, tokenizer, layout, dtype, block metadata and connector contracts.
+5. Direct cross-agent KV reuse only as a separate research hypothesis; semantic similarity between contexts is not proof that KV states are interchangeable.
+
+Apohara's own GATE #0 reported that ROMY cross-agent KV sharing lost to native APC on its tested setup (about 21.8% lower aggregate throughput and 147% higher TTFT). Keep that implementation Rejected as the default throughput route. Do not treat LMCache as a drop-in semantic sharing mechanism: it is a separate compatible KV movement/offload path. ROMY judge-isolation/safety behavior and prompt compression are separate capabilities, not reasons to reintroduce the rejected sharing path.
+
+A future out-of-the-box tool may replace this implementation if it satisfies the capability contract and passes exact SUPER workload tests. Required metrics: repeated prompt tokens avoided, APC hit/reuse, prefill tokens and time, transfer bytes and stalls, CPU overhead, quality/recall, task goodput and p95/p99. Record interface ownership and ensure there is no duplicate cache, routing or state authority.
+
+## New operational control-plane decisions — 2026-12-16
+
+- **Selected (process):** universal SUPER Goodput Optimization, Repository Archaeology and Controlled GPU Experiments skills.
+- **Candidate:** Experiment Registry, GPU Lease Controller, Benchmark Runner/Observer and shared event/task/artifact graph. Their data contracts and one-window operating design are documented; implementation and hardware validation remain outstanding.
+- **Selected (policy):** all agents may prepare independent candidate versions and run approved checks, but no agent may silently alter the live production runtime.
+- **Selected (policy):** parallelize engineering and candidate preparation; serialize isolated GPU benchmark runs behind one full TP4 lease. Measure many-agent concurrency through one shared endpoint in one workload.
+- **Candidate capability:** Shared Context Efficiency Layer remains required and replaceable even though Apohara ROMY cross-agent KV sharing is Rejected.
