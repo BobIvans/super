@@ -213,3 +213,16 @@ The window is not complete when the last process exits. It is complete when the 
 - updated capability map, ADR, roadmap and next-run queue.
 
 Every claim must be labelled measured, smoke-tested, simulated, projected, synthetic or unverified. Keep all failed runs. Future agents must be able to reproduce the result without asking the original worker what it did.
+
+
+## Continuous co-evolution mode
+
+The default swarm mode should keep agents productive and GPU utilization high. A candidate experiment is not a reason to suppress all agent traffic: agent traffic is part of the target workload. Tag every request and workflow, record the active configuration profile, and measure both total system outcomes and candidate-specific effects.
+
+Use two complementary experiment classes:
+- **Co-evolution observation:** all normal agent roles operate through the shared endpoint; capture raw aggregate tokens, requests, verified tasks, accepted patches, resource pressure, critical paths and fairness.
+- **Causal comparison:** use controlled switchback blocks, safe request-level profile assignment or a maintenance/drain switch for cold engine changes. Label warmup/washout and use block-aware inference.
+
+Do not fabricate a clean metric by subtracting a fixed token weight or normalizing TPOT by batch size. Use observed raw metrics, accounting estimates and causal treatment effects as separate products. See [Continuous Co-Evolution Control](CONTINUOUS_COEVOLUTION_CONTROL.md).
+
+The experiment queue now includes DAG tracing, provenance validation, switchback/washout, sequential inference, KV eviction/watermark admission, context compaction, scheduler fairness, reasoning-effort elasticity, MAP-Elites profile selection, checkpoint-drain, evidence freshness and causal bisection. These are preparation tasks, not proven wins.
