@@ -168,6 +168,62 @@
             "failure rate exceeds declared guardrail"
           ],
           "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P0-005",
+          "title": "End-to-end request/task/resource provenance",
+          "hypothesis": "Every agent action, request, config and outcome can be joined without guessing; attribution is complete enough for mixed-load analysis.",
+          "compare": "Instrumented shared swarm trace with event-schema validation and reconciliation against engine/gateway counters.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-004"
+          ],
+          "method": [
+            "tag agent/task/request/trace/experiment/config IDs at ingress",
+            "capture raw request timing and token counters",
+            "join gateway, engine, tool and task-verifier events",
+            "reconcile totals and report missing/duplicate events"
+          ],
+          "metrics": [
+            "provenance completeness",
+            "unattributed request rate",
+            "token counter reconciliation",
+            "timestamp skew",
+            "trace join success"
+          ],
+          "stop_if": [
+            "provenance gaps prevent reliable attribution",
+            "telemetry overhead breaches measured budget"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P0-006",
+          "title": "Workflow DAG and critical-path tracing",
+          "hypothesis": "End-to-end latency and throughput bottlenecks can be attributed to dependency paths rather than summed stage durations.",
+          "compare": "Current trace representation vs DAG/span representation with dependency edges and critical-path calculation.",
+          "gpu_lease": "none",
+          "prerequisites": [
+            "P0-004"
+          ],
+          "method": [
+            "record task/tool/model/test/review spans and dependency edges",
+            "calculate makespan and near-critical paths",
+            "attribute parallel overlaps without double counting",
+            "validate computed completion time against workflow timestamps"
+          ],
+          "metrics": [
+            "DAG completeness",
+            "critical-path duration",
+            "stage critical share",
+            "near-critical path count",
+            "E2E reconciliation error"
+          ],
+          "stop_if": [
+            "DAG makespan does not reconcile with observed completion",
+            "parallel intervals are double counted"
+          ],
+          "status": "PREPARE_OFFLINE"
         }
       ]
     },
@@ -372,6 +428,63 @@
             "capture failure",
             "unsupported TP4 setting",
             "unstable restart"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P1-016",
+          "title": "Switchback design, washout and carryover validation",
+          "hypothesis": "Counterbalanced blocks with measured washout provide a more credible candidate-vs-control comparison while the swarm stays active.",
+          "compare": "Randomized/counterbalanced Champion and candidate blocks vs naive adjacent-window comparison.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-005",
+            "P0-006"
+          ],
+          "method": [
+            "log WARMUP/WASHOUT/MEASURED/DRAIN states",
+            "estimate residual queue/cache carryover",
+            "compare outcomes across load/context strata",
+            "retain excluded transition data for diagnostics"
+          ],
+          "metrics": [
+            "block-level goodput effect",
+            "washout duration/state",
+            "carryover estimate",
+            "block variance",
+            "confidence interval"
+          ],
+          "stop_if": [
+            "carryover is unmeasured or materially contaminates treatment assignment"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P1-017",
+          "title": "Sequential inference and autocorrelation calibration",
+          "hypothesis": "Anytime-valid stopping and block-aware uncertainty reduce false wins from repeated peeking and correlated requests.",
+          "compare": "Naive request-level significance vs predeclared block-aware sequential method using simulated and captured traces.",
+          "gpu_lease": "none",
+          "prerequisites": [
+            "P0-005",
+            "P0-006"
+          ],
+          "method": [
+            "simulate null and known-effect traces with realistic serial correlation",
+            "validate mSPRT/e-process assumptions",
+            "compare effective sample size, cluster/HAC SE and block bootstrap",
+            "measure false-positive and false-negative behavior"
+          ],
+          "metrics": [
+            "false positive rate",
+            "power",
+            "coverage",
+            "effective sample size",
+            "decision time"
+          ],
+          "stop_if": [
+            "method fails calibration under observed dependence",
+            "assumptions are undocumented"
           ],
           "status": "PREPARE_OFFLINE"
         }
@@ -611,6 +724,96 @@
             "policy bookkeeping exceeds savings"
           ],
           "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P2-027",
+          "title": "KV eviction externality and watermark admission",
+          "hypothesis": "Charging measured recompute externalities and using calibrated high/low watermarks reduces cache thrash while preserving progress.",
+          "compare": "Baseline admission/retention vs calibrated watermark and eviction-aware policy.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P2-020",
+            "P0-005"
+          ],
+          "method": [
+            "trace evictor and victim block IDs",
+            "measure subsequent reuse and recompute",
+            "estimate attributable eviction tax with uncertainty",
+            "derive watermarks from allocator/headroom telemetry",
+            "test bursty long-context arrivals and recovery"
+          ],
+          "metrics": [
+            "KV preemptions",
+            "evicted reusable bytes",
+            "recomputed tokens/time",
+            "eviction tax",
+            "tasks/hour",
+            "p95/p99"
+          ],
+          "stop_if": [
+            "attribution is not reproducible",
+            "admission causes starvation or lowers goodput"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P2-028",
+          "title": "Semantic context compaction and resume fidelity",
+          "hypothesis": "Structured compaction of stale tool/log context reduces repeated prefill while retaining enough state for correct continuation.",
+          "compare": "Uncompacted sessions vs checkpointed/compacted sessions with immutable raw artifacts.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-003",
+            "P0-005"
+          ],
+          "method": [
+            "preserve raw logs and artifact hashes",
+            "compress repeated terminal output into structured summaries",
+            "resume sampled sessions from compacted checkpoints",
+            "verify constraints, code state, tool state and final task output"
+          ],
+          "metrics": [
+            "input tokens avoided",
+            "prefill time",
+            "resume correctness",
+            "missing-fact rate",
+            "task goodput",
+            "KV released"
+          ],
+          "stop_if": [
+            "lost constraints/tool state",
+            "resume quality regresses",
+            "CPU overhead erases savings"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P2-029",
+          "title": "Evidence freshness and prediction calibration",
+          "hypothesis": "Version-aware evidence invalidation and prediction calibration prevent stale compatibility claims from misleading candidate selection.",
+          "compare": "Current manual evidence status vs stack-distance/freshness model plus explicit compatibility invalidation.",
+          "gpu_lease": "none",
+          "prerequisites": [
+            "P0-005"
+          ],
+          "method": [
+            "record manifest dependencies and relevant change events",
+            "replay synthetic version-change cases",
+            "compare predicted candidate gains/interactions with measured outcomes",
+            "evaluate ranking and prediction-interval coverage"
+          ],
+          "metrics": [
+            "stale evidence detection precision",
+            "rank correlation",
+            "absolute prediction error",
+            "interval coverage",
+            "retest routing accuracy"
+          ],
+          "stop_if": [
+            "critical dependency change fails to invalidate evidence",
+            "confidence is overstated"
+          ],
+          "status": "PREPARE_OFFLINE"
         }
       ]
     },
@@ -777,6 +980,156 @@
             "quality regression",
             "unsafe tool side effects",
             "starvation or reliability gate fails"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P3-035",
+          "title": "Blocker-aware SRPT and priority aging",
+          "hypothesis": "A gateway-level scheduler increases verified completion rate by prioritizing near-complete and high-fanout blockers without starving long work.",
+          "compare": "FCFS/fixed priority vs shortest-remaining-work plus bounded blocker boost, aging and per-class fairness.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-004",
+            "P0-006"
+          ],
+          "method": [
+            "estimate remaining verified service time by task class",
+            "compute verified downstream blocker count",
+            "apply aging, quotas and fairness floor",
+            "simulate first then replay through shared endpoint"
+          ],
+          "metrics": [
+            "verified tasks/hour",
+            "accepted patches/hour",
+            "mean/p99 wait",
+            "starvation",
+            "blocker fan-out resolution time"
+          ],
+          "stop_if": [
+            "starvation/fairness gate fails",
+            "priority can be gamed",
+            "task goodput regresses"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P3-036",
+          "title": "Reasoning-effort elasticity and constrained per-step routing",
+          "hypothesis": "Task-specific reasoning budgets reduce unnecessary decode cost while preserving pass rate on harder tasks.",
+          "compare": "Fixed reasoning effort vs per-step profiles with safe bounded escalation.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-003",
+            "P0-005"
+          ],
+          "method": [
+            "verify accepted reasoning values for exact model/encoder/engine",
+            "stratify by task type and difficulty",
+            "measure verified pass vs decode cost",
+            "fit finite-difference elasticity and constrained profile selector"
+          ],
+          "metrics": [
+            "pass rate by class",
+            "decode tokens/task",
+            "decode time/task",
+            "accepted patches/hour",
+            "escalation rate"
+          ],
+          "stop_if": [
+            "quality non-inferiority fails",
+            "parameter semantics unresolved"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P3-037",
+          "title": "MAP-Elites workload-niche archive and contextual bandit simulation",
+          "hypothesis": "Several validated configuration profiles outperform one universal Champion across different workload regimes.",
+          "compare": "Single Champion vs niche-specific archive; simulate safe contextual selection using historical/captured traces before online exploration.",
+          "gpu_lease": "conditional_tp4",
+          "prerequisites": [
+            "P1-016",
+            "P1-017",
+            "P3-036"
+          ],
+          "method": [
+            "define niche descriptors and cell quality gates",
+            "store best verified profile per niche",
+            "simulate contextual policy with logged feedback",
+            "evaluate delayed rewards and safe exploration"
+          ],
+          "metrics": [
+            "goodput by niche",
+            "Pareto coverage",
+            "regret",
+            "selection calibration",
+            "quality guardrails"
+          ],
+          "stop_if": [
+            "bandit chooses unvalidated action",
+            "niche policy overfits sparse data"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P3-038",
+          "title": "Graceful checkpoint-drain and TP4 runtime restart",
+          "hypothesis": "Workflow state can survive a cold engine restart with bounded replay and without false request failures.",
+          "compare": "Abrupt termination vs admission drain, durable workflow checkpoint, restart, warmup and resume.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-003",
+            "P0-005"
+          ],
+          "method": [
+            "stop new admissions and queue work",
+            "complete active requests or checkpoint safe workflow boundaries",
+            "persist idempotent tool state and artifact references",
+            "restart immutable candidate and warmup",
+            "resume and verify tasks"
+          ],
+          "metrics": [
+            "interrupted requests",
+            "replayed tokens",
+            "lost/recovered tasks",
+            "drain time",
+            "resume correctness",
+            "rollback time"
+          ],
+          "stop_if": [
+            "unsafe side effect duplication",
+            "task state cannot be restored",
+            "rollback fails"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P3-039",
+          "title": "Causal bisection and change-point attribution",
+          "hypothesis": "A measured system shift can be traced to specific changes instead of attributing the entire delta to a bundle of simultaneous edits.",
+          "compare": "Change-point alert plus controlled leave-one-out/ablation replay vs before/after correlation only.",
+          "gpu_lease": "conditional_tp4",
+          "prerequisites": [
+            "P0-005",
+            "P1-016"
+          ],
+          "method": [
+            "record every config/code/prompt/tool change event",
+            "detect candidate change points",
+            "reconstruct before/after manifests",
+            "ablate recent changes individually and in compatible groups",
+            "report main and interaction effects with uncertainty"
+          ],
+          "metrics": [
+            "change detection delay",
+            "attribution accuracy on injected known changes",
+            "replay cost",
+            "unresolved confounding"
+          ],
+          "stop_if": [
+            "baseline cannot be reconstructed",
+            "multiple simultaneous changes remain untested"
           ],
           "status": "PREPARE_OFFLINE"
         }
