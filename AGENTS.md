@@ -4,10 +4,13 @@ This file is the persistent instruction source for every coding, research, bench
 
 ## 1. Read before acting
 
-Before architecture research, tool discovery or compatibility claims, read the reusable skill at .agents/skills/architecture-landscape-research/SKILL.md. Before code changes, read:
-1. `ROADMAP.md` — current building blocks only.
-2. `ARCHITECTURE_DECISIONS.md` — history, alternatives, evidence and known reversals.
-3. The relevant specification under `docs/`.
+Before any substantive SUPER task, read:
+1. `.agents/skills/super-goodput-optimization/SKILL.md` — universal objective and investigate/build/test/measure/document loop.
+2. `ROADMAP.md` — current building blocks only.
+3. `ARCHITECTURE_DECISIONS.md` — history, alternatives, evidence and known reversals.
+4. The relevant specification under `docs/`.
+
+Before creating/replacing a subsystem or reopening backlog work, also read `.agents/skills/repository-archaeology/SKILL.md`. Before external tool discovery, read `.agents/skills/architecture-landscape-research/SKILL.md`. Before requesting any GPU execution, read `.agents/skills/controlled-gpu-experiments/SKILL.md` and submit a registered experiment.
 
 The target is one DeepSeek-V4.1-Flash-1214 service across four MI300X GPUs. Do not introduce a second model or auxiliary-model GPU partition unless the project owner changes this scope.
 
@@ -132,3 +135,30 @@ Every completed task returns:
 - any proposed decision/roadmap delta.
 
 No claim of completion without an inspectable artifact or explicit evidence.
+
+
+## 11. Universal swarm optimization contract
+
+All agents optimize the same objective hierarchy: correctness and task quality as hard gates; then verified tasks/hour, accepted patches/hour and successful workflows/hour; then useful aggregate output/prefill generation. Report raw tokens/s, but never optimize token volume at the expense of accepted work.
+
+Every new capability or replacement must begin with repository archaeology. Inspect current and historical docs, backlogs, tests, skipped/xfail/quarantined/disabled tests, benchmarks, CI, issues/PRs (including closed, merged and reverted), relevant branches and commit history. Preserve the reason for abandoned work. Do not revive or delete historical tests without evidence.
+
+Every task must follow: observe → reconstruct → research → hypothesis → isolated candidate → cheap tests → registered GPU experiment where needed → quality verification → independent review → ADR/roadmap update. Each step must create inspectable artifacts and evidence references.
+
+## 12. One-window parallel operating mode
+
+Before hardware activation, the supervisor may run many parallel CPU/control-plane lanes: repo archaeology, upstream discovery, compatibility audit, candidate builds, CPU tests, telemetry, trace generation, quality evaluation, experiment design, static review and documentation. Give each task a unique ID, owner, isolated workspace, dependencies, expected artifact and acceptance criteria.
+
+For the initial 4 × MI300X TP4 target, the GPU Lease Controller grants the complete four-card set to one Benchmark Runner at a time. Agents prepare many candidates concurrently and queue their ready manifests. While one GPU run is active, other agents analyze its artifacts and prepare the next candidate, but may not launch competing GPU processes.
+
+Many agent sessions must be exercised concurrently through the single shared serving endpoint as one declared swarm workload. This is the correct high-parallelism stress test; it is not permission for each agent to start its own model or benchmark process.
+
+Use the Experiment Registry, GPU Lease Controller and Benchmark Runner contracts in `docs/architecture/EXPERIMENTAL_WINDOW_RUNBOOK.md` and `docs/schemas/`. The Adaptive Resource Governor controls the serving/optimization budgets; the lease controller independently enforces exclusive device ownership.
+
+## 13. Candidate autonomy and production boundary
+
+Agents are encouraged to autonomously create candidate branches, worktrees, adapters, configs, tests and immutable images. They may execute approved tests and prepare a promotion proposal. They must never silently rewrite, patch, restart or swap the live production runtime. A single TP4 replica cannot provide a true blue/green canary. Require an explicit maintenance window or a separately proven safe rollout, independent review, immutable manifest and tested rollback.
+
+## 14. Capability-first replacement
+
+Rejecting a project does not mean abandoning the function it attempted to provide. Maintain function-neutral capability contracts, adapter interfaces, conformance tests and replaceable implementations. In particular, keep the Shared Context Efficiency Layer requirement (exact prefix reuse, application context deduplication/retrieval, durable shared artifacts and compatible KV offload as distinct mechanisms) even though Apohara ROMY cross-agent KV sharing is rejected as the default performance path.
