@@ -164,3 +164,96 @@ A focused question pack is maintained in [docs/research/MI300X_VALIDATION_QUESTI
 6. [FlashInfer ROCm documentation](https://docs.flashinfer.ai/)
 
 **Next update rule:** every incoming conversation block must be compared against this register and the current roadmap. Add new evidence chronologically; supersede a decision only with a reason and a source/test reference.
+
+
+## 2026-12-16 — Block 2: aggregate throughput priority and new compatibility evidence
+
+### Objective change: optimize the whole swarm
+
+The project owner has made **maximum aggregate swarm performance** the primary objective. Single-stream latency is secondary, subject to quality and tail-latency guardrails.
+
+Primary evaluation:
+- verified task goodput: completed tasks / wall-clock time on a fixed real-workload mix;
+- accepted code-change goodput: independently accepted patches / hour;
+- aggregate output/decode tok/s and prefill tok/s across the complete four-GPU replica;
+- successful request throughput and quality/error rate.
+
+Guardrails: p95/p99 end-to-end latency, failed/invalid requests, task quality, recovery rate, HBM/host-memory pressure and starvation. Never optimize raw token count at the expense of useful work.
+
+### New vLLM evidence
+
+| Evidence | Status / applicability | Decision effect |
+|---|---|---|
+| [vLLM #67853](https://github.com/vllm-project/vllm/pull/67853), merged | 4 × MI300X TP4, no monokernel; gfx942 layer-0 mHC seam optimization. Interactivity P50 +3.5% at c8; output tok/s/GPU +0.53% at c8 and +1.16% at c32 (one pair). | Keep current vLLM path; prefer current mainline gfx942 fix. Modest measured output-throughput effect, not a 1214 result. |
+| [vLLM #67540](https://github.com/vllm-project/vllm/pull/67540), merged | 8 × MI300X TP8 only. Monokernel decode step 2.16× faster at c1 and 1.71× at c4; AgentX throughput/GPU +21–53% across c2–8. | Strong evidence for TP8, **not applicable as a selected four-GPU TP4 setting**. |
+| [vLLM #67853](https://github.com/vllm-project/vllm/pull/67853) TP4 monokernel attempt | Does not start on MI300X TP4; reported available KV cache -5.33 GiB. | Keep TP4 monokernel rejected for this 4-GPU target. Not a blanket rejection of gfx942/TP8 or MI325X. |
+| DSpark acceptance in #67853 | Real block verification mean 3.495 vs 3.519 baseline, but the PR predates 1214. AgentX throughput curves separately use synthetic 3.51. | Do not claim a measured 1214 acceptance length. Measure 1214 with real block verification. |
+| [Current vLLM recipe](https://github.com/vllm-project/vllm/blob/main/recipes/models/deepseek-ai/DeepSeek-V4.1-Flash.yaml) | Updated 2026-12-14; 1214 is an explicit opt-in FP8 checkpoint variant. The generic MI300X DSpark feature enables five-token drafting with adaptive verification; the AgentX preset keeps fixed verification for comparable benchmark runs. | DSpark(5) remains Candidate. Benchmark fixed vs adaptive verification on 1214 and the real swarm trace. |
+
+### Engram host-memory sizing and performance
+
+New source review resolves the memory budget more accurately.
+
+- [vLLM #57491](https://github.com/vllm-project/vllm/pull/57491) is merged. It opens the ROCm host-offload path by changing CUDA-only guards to CUDA-alike checks.
+- [vLLM #59045](https://github.com/vllm-project/vllm/issues/59045) documents the v0.30.0 AMD regression: the two Engram table layers remained on GPU, adding about 47.2 GiB per TP rank and causing startup OOM. The issue's local fix restored pinned-host offload.
+- The current model recipe identifies vLLM 0.31.0 as the first release carrying the KV-offload and ROCm Engram gates required by the MI300X recipe. Keep cpu_offload=true explicit and verify the host-offload log on every rank.
+- Engram footprint in the vLLM measurements is about 23.6 GiB per layer per rank; two layers give about 47.2 GiB per rank. At TP4 this implies roughly 188.8 GiB aggregate pinned host memory across four ranks. Budget at least this measured amount plus OS/runtime/allocator headroom; 256 GiB system RAM is a practical starting target, not a proven universal minimum. More RAM is required if host DRAM will also retain KV.
+- #57491's throughput and KV-capacity measurements are on MI355X, not MI300X: TP4 KV capacity rose 43.2% while output throughput was statistically flat (~620.6 tok/s). This is supporting evidence for the design, not an exact MI300X guarantee.
+- The same PR records a background/prefetch stream that overlaps Engram gathers with compute. Keep this built-in path; benchmark host bandwidth and prefill interference on MI300X.
+- disk_offload_dir exists in the Engram configuration history but is not a substitute for the fast pinned-DRAM path. Keep disk-backed Engram as a separate experiment; do not make it the serving default.
+
+**Decision:** pinned-host Engram offload remains Selected in the vLLM TP4 baseline. Host memory sizing and NUMA/bandwidth validation become pre-rental checks.
+
+### FlashInfer and AITER: narrowed compatibility claim
+
+AMD's current FlashInfer ROCm documentation lists MI300X support across several operations. Some prefill operations can select AITER; other paths use HIP. The AITER-backed operations have layout/dtype constraints (including NHD and matching FP16/BF16 query/KV for documented paths).
+
+This is **not** a blanket transparent replacement for vLLM's DeepSeek-V4.1 sparse-attention/indexer implementation. Keep AITER as the vLLM MoE baseline and FlashInfer as an isolated kernel experiment. Promote only specific operations after exact V4.1 layout, dtype and numerical tests.
+
+References: [AMD FlashInfer operation matrix](https://rocm.docs.amd.com/projects/flashinfer/en/latest/what-is-flashinfer.html), [AMD FlashInfer ROCm release notes](https://rocm.blogs.amd.com/artificial-intelligence/flashinfer-release2/README.html).
+
+### SGLang: stronger TP4 evidence, still not a primary dependency
+
+1. [SGLang #58337](https://github.com/sgl-project/sglang/pull/58337) is an **open Draft**, stacked on #53097. It contains actual DeepSeek-V4.1-Flash **1214, TP4, 4 × MI300X** tests at 128K context, but no speculative decoding. Token-parallel prefill lowers median TTFT about 12–15% in reported cases; decode throughput is essentially unchanged (543 → 549 tok/s). The same PR reports one in 6–16 sequential ~20K prompts stalling for 2.6–5.7 seconds, with P90 around 4.2–4.4 seconds vs 0.94 seconds when disabled. Its PR CI is not complete.
+2. [SGLang #40351](https://github.com/sgl-project/sglang/pull/40351) is **closed without merge**. Its fork tested gfx942 TP8/EP8, found a paged-KV-store int32 offset overflow after cache offsets crossed 2 GiB, and reported 32.6 minutes / 576 requests without the earlier fault after the patch. This is important prior art and a regression-test target, not proof that mainline SGLang is ready for our four-GPU TP4 server.
+3. [SGLang #36390](https://github.com/sgl-project/sglang/issues/36390) reports long-context output degradation for the related DeepSeek-V4-Flash FP8 model on MI300X/gfx942. It is **not direct proof of a 1214 failure**, but reinforces the need for long-context numerical validation. Current SGLang HIP code also disables a sparse-prefill path by default where output correctness is not established.
+
+**Decision:** retain SGLang TP4 token-parallel prefill as a high-value Candidate for prefill-heavy swarm workloads. Do not replace vLLM or adopt its draft branch until the repeated-prompt stall is fixed, dependencies are merged, long-context correctness is verified, and aggregate goodput improves on the same trace.
+
+### KV hierarchy and retention policy: do not hardcode LFU
+
+Research results are workload-specific:
+
+- [Where Should the KV Cache Live?](https://arxiv.org/abs/2609.16215), submitted 2026-09-14, evaluates placement with a discrete-event simulator calibrated by an execution-time predictor. Its 73.02× sessions/GPU and 62.04× lower cost/session come from the simulated HBM:DRAM:SSD capacity ratio (1:8:64), not an LFU policy gain. At batch-one decode, placement barely changes throughput; it mainly affects migration traffic and TTFT.
+- The same study finds reuse-frequency placement best for its agent and document-QA workloads, while recency/LRU moves 2.30× less data for chat. Its shipped predicted-reuse implementation is byte-identical to recency; its genuine EWMA predictor trails reuse frequency in the tested agent/document workloads. Prefetching does not pay for migration bandwidth in its simulation.
+- [BraidKV](https://arxiv.org/abs/2612.16196), submitted 2026-12-10, proposes bandwidth-demand-aware placement: split KV across tiers according to the time available to load it before computation stalls, not simply access frequency. The paper reports up to 90.7% less GPU stall time and 1.1–5.9× mean TTFT improvement over its compared systems on two agentic workloads and three models. This is research evidence, not an MI300X/1214 result; a ready-to-use implementation has not been established here.
+- The [vLLM OffloadingConnector guide](https://docs.vllm.ai/en/latest/features/kv_offloading_usage.html) documents CPU and secondary/file tiers and states ROCm support, with asynchronous transfers. Exact DeepSeek-V4.1 paged-KV compatibility and gains on gfx942 still require testing.
+
+**Decision:** tiered KV stays Candidate for session capacity and reduced re-prefill, not an assumed raw-decode accelerator. Test workload-aware policies: shared-prefix reuse frequency, session-aware lifecycle/recency, and BraidKV-style load-deadline placement. Do not select one global LFU/LRU policy or blanket prefetch.
+
+### Roadmap status changes from Block 2
+
+| Building block | Current status | Reason |
+|---|---|---|
+| Aggregate goodput benchmark | Selected | Primary project objective |
+| SGLang TP4 token-parallel prefill | Candidate | 1214/4×MI300X prefill evidence; draft with stalls |
+| DSpark 5 + adaptive/fixed verification A/B | Candidate | MI300X supported path; no measured 1214 acceptance curve |
+| vLLM CPU/FS KV OffloadingConnector | Candidate | ROCm tier support; exact V4.1 layout and throughput unknown |
+| Workload-aware KV placement (reuse frequency / BraidKV) | Candidate | Research-backed capacity and stall reduction; not MI300X-proven |
+| Monokernel TP4 on 4 × MI300X | Rejected | TP4 HBM/KV budget; negative available KV in measured startup |
+| Global LFU-only eviction | Rejected as a fixed policy | Chat and agent workloads prefer different policies; newer demand-aware approach exists |
+
+## Updated source register
+
+7. [vLLM #57491 — ROCm Engram host offload](https://github.com/vllm-project/vllm/pull/57491)
+8. [vLLM #59045 — v0.30 AMD Engram offload regression](https://github.com/vllm-project/vllm/issues/59045)
+9. [vLLM #63816 — gfx942 adaptive DSpark/mono routing fix](https://github.com/vllm-project/vllm/pull/63816)
+10. [vLLM #67853 — gfx942 TP4 mHC entry seam](https://github.com/vllm-project/vllm/pull/67853)
+11. [vLLM #67540 — gfx942 monokernel TP8](https://github.com/vllm-project/vllm/pull/67540)
+12. [SGLang #58337 — gfx942 token-parallel prefill (Draft)](https://github.com/sgl-project/sglang/pull/58337)
+13. [SGLang #40351 — gfx942 bring-up (closed, unmerged)](https://github.com/sgl-project/sglang/pull/40351)
+14. [SGLang #36390 — related V4 Flash long-context correctness report](https://github.com/sgl-project/sglang/issues/36390)
+15. [Where Should the KV Cache Live?](https://arxiv.org/abs/2609.16215)
+16. [BraidKV](https://arxiv.org/abs/2612.16196)
+17. [AMD FlashInfer operation support](https://rocm.docs.amd.com/projects/flashinfer/en/latest/what-is-flashinfer.html)
+18. [vLLM KV OffloadingConnector](https://docs.vllm.ai/en/latest/features/kv_offloading_usage.html)
