@@ -68,5 +68,6 @@ Use captured real agent traces where possible. Record prompt/output distribution
 - DSpark five-token fixed vs adaptive verification.
 - SGLang TP4 token-parallel prefill (only after stall fix).
 - FlashInfer supported kernels vs AITER/native path.
-- vLLM CPU/FS KV offload and workload-aware placement.
-- ARG-based admission, compaction and fairness.
+- vLLM native OffloadingConnector vs LMCache CPU/FS KV offload and workload-aware placement.
+- Copium/tool-output compression vs uncompressed prompts, with task-quality and CPU-overhead gates.
+- ARG admission, compaction and fairness; agent-led patch/benchmark/review loop.
