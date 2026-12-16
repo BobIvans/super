@@ -121,3 +121,21 @@ While one GPU run executes, CPU/control-plane agents analyze its artifacts, prep
 ## Production boundary
 
 The benchmark controller may operate a dedicated experimental runtime. It must not secretly patch or restart a live production runtime. When there is only one TP4 replica, switching a candidate requires an explicit maintenance window or an independently proven safe rollout strategy. No blue/green claim is valid without a second full replica. All promoted candidates retain the prior known-good manifest and a tested rollback path.
+
+
+## Continuous co-evolution and causal-comparison rules
+
+A running swarm workload should normally continue using the shared inference endpoint. Do not stop all agent traffic merely to run a benchmark if the objective is production co-evolution goodput. Record all active workload roles and task outcomes.
+
+Distinguish:
+- capacity profile measurements;
+- whole-swarm co-evolution observations;
+- causal candidate-vs-control comparisons.
+
+A causal comparison requires a valid assignment design. Use request-level randomization only for safe hot-swappable profiles; use switchback blocks or controlled maintenance/drain for deployment-level changes. Tag each block as WARMUP, WASHOUT, MEASURED, DRAIN or INVALIDATED. Preserve all observations; exclude washout only from the predeclared primary estimator and retain it for diagnostics.
+
+Use pre-treatment CUPED covariates only. Queue depth, active batch, KV occupancy and cache hit changes may be treatment mechanisms; do not regress them away automatically. For correlated requests, use block/cluster-aware uncertainty, HAC or block bootstrap. Never equate request count with independent sample size.
+
+Sequential stopping must use a declared method, assumptions, alpha/error budget, minimum samples and load/context strata. A low-confidence or low-load non-win becomes NEEDS_MORE_DATA / NEEDS_HIGH_LOAD, not permanent rejection. Hard stop is reserved for safety/correctness invariants, not small early throughput noise.
+
+Read [Continuous Co-Evolution Control](../../docs/architecture/CONTINUOUS_COEVOLUTION_CONTROL.md) for formulas, estimator assumptions and washout guidance.
