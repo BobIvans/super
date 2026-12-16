@@ -1,0 +1,12 @@
+# SUPER
+
+A hardware-aware inference and agent-swarm infrastructure project targeting one DeepSeek-V4.1-Flash-1214 serving system across 4× AMD MI300X GPUs.
+
+## Architecture documents
+
+- [ROADMAP.md](ROADMAP.md) — current building blocks only.
+- [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md) — decision history, alternatives, evidence and reversals.
+- [AGENTS.md](AGENTS.md) — operating contract for human and AI contributors.
+- [Research questions](docs/research/MI300X_VALIDATION_QUESTIONS.md) — external validation and benchmark evidence to collect.
+
+Architecture is provisional. No candidate becomes selected without compatibility evidence and a reproducible test on the target hardware/model combination.
