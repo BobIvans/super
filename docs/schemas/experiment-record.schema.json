@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://super.local/schemas/experiment-record.schema.json",
+  "title": "SUPER Experiment Record",
+  "description": "Durable metadata for one optimization hypothesis and its linked runs. Raw logs and traces are stored separately and referenced by immutable artifact IDs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "experiment_id",
+    "hypothesis_id",
+    "title",
+    "objective",
+    "priority",
+    "status",
+    "owner",
+    "baseline_manifest_id",
+    "candidate",
+    "workload",
+    "acceptance",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "experiment_id": { "type": "string", "pattern": "^exp_[A-Za-z0-9._-]+$" },
+    "hypothesis_id": { "type": "string" },
+    "parent_experiment_id": { "type": ["string", "null"] },
+    "title": { "type": "string", "minLength": 5 },
+    "objective": { "type": "string" },
+    "priority": { "type": "string", "enum": ["P0", "P1", "P2", "P3", "P4"] },
+    "status": {
+      "type": "string",
+      "enum": [
+        "DISCOVERED", "DESIGNED", "PREPARING", "STATIC_CHECKED",
+        "READY_FOR_GPU", "GPU_QUEUED", "LEASED", "RUNNING",
+        "ANALYZING", "REVIEW_PENDING", "PROMOTION_READY",
+        "PROMOTED", "REJECTED", "BLOCKED", "CANCELLED", "QUARANTINED"
+      ]
+    },
+    "owner": { "type": "string" },
+    "reviewer": { "type": ["string", "null"] },
+    "dependencies": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "baseline_manifest_id": { "type": "string" },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_ref", "change_summary"],
+      "properties": {
+        "source_ref": { "type": "string" },
+        "commit": { "type": ["string", "null"] },
+        "image_digest": { "type": ["string", "null"] },
+        "config_artifact_id": { "type": ["string", "null"] },
+        "change_summary": { "type": "string" },
+        "primary_variable": { "type": "string" },
+        "rollback_manifest_id": { "type": ["string", "null"] }
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "properties": {
+        "model_revision": { "type": ["string", "null"] },
+        "gpu_scope": { "type": ["string", "null"] },
+        "runtime_scope": { "type": ["string", "null"] },
+        "evidence_grade": { "type": ["string", "null"], "enum": ["E0", "E1", "E2", "E3", "E4", "E5", null] },
+        "known_blockers": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "workload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trace_id", "trace_hash", "profile", "concurrency"],
+      "properties": {
+        "trace_id": { "type": "string" },
+        "trace_hash": { "type": "string" },
+        "profile": { "type": "string" },
+        "concurrency": { "type": "array", "items": { "type": "integer", "minimum": 1 } },
+        "synthetic": { "type": "boolean", "default": false }
+      }
+    },
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primary_metric", "falsification_rule", "quality_gate"],
+      "properties": {
+        "primary_metric": { "type": "string" },
+        "expected_direction": { "type": "string", "enum": ["higher", "lower", "no_regression", "exploratory"] },
+        "falsification_rule": { "type": "string" },
+        "quality_gate": { "type": "string" },
+        "guardrails": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "resource_budget": {
+      "type": "object",
+      "properties": {
+        "cpu_cores": { "type": ["integer", "null"], "minimum": 0 },
+        "host_memory_gib": { "type": ["number", "null"], "minimum": 0 },
+        "gpu_lease_required": { "type": "boolean" },
+        "max_gpu_minutes": { "type": ["integer", "null"], "minimum": 0 },
+        "estimated_gpu_minutes": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "run_ids": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "artifact_ids": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "decision_id": { "type": ["string", "null"] },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" }
+  }
+}
