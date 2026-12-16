@@ -22,6 +22,17 @@
 | Lifecycle/event telemetry | Track progress, blockers, resource pressure and recovery | Make swarm observable | Candidate |
 | SPX/NPS1 profile | Full-device memory topology | Simple initial topology to benchmark | Candidate |
 
+| SUPER Goodput Optimization skill | Universal objective and investigate/build/test/measure/document loop | Keep every agent aligned to verified aggregate goodput | Selected (process) |
+| Repository archaeology skill | Mine docs, backlogs, dormant tests, CI, issues/PRs and Git history | Recover prior work and prevent repeated failures | Selected (process) |
+| Controlled GPU Experiments skill | Common registry/lease/runner protocol for all benchmark agents | Safe high-throughput one-window experimentation | Selected (process) |
+| Experiment Registry | Durable hypotheses, candidate versions, run queue, state and evidence | Avoid duplicate work; preserve every result | Candidate |
+| GPU Lease Controller | Atomic exclusive lease for all four TP4 devices, heartbeat and fencing | Prevent competing runs and stale workers | Candidate |
+| Benchmark Runner + telemetry | Execute immutable manifests, replay traces, verify quality and store results | Reproducible, fast screening and confirmation | Candidate |
+| Shared event/task/artifact graph | Coordinate parallel agents and share immutable findings | Shared swarm knowledge without write conflicts | Candidate |
+| Repository/test archaeology inventory | Map current and abandoned tests, backlogs and failure reasons | Turn old work into actionable experiments | Candidate |
+| Shared Context Efficiency Layer | Combine exact prefix reuse, application context compiler, durable retrieval and compatible KV tiering | Preserve the function independently of any one rejected tool | Candidate |
+| Quality + workflow verifier | Measure accepted patches and verified workflows, not token volume alone | Prevent throughput optimizations from degrading intelligence | Candidate |
+
 ## Promotion rule
 
 Promote a Candidate only after exact target compatibility, reproducible tests, aggregate-goodput improvement, quality guardrails and rollback are demonstrated. Do not add replaced/rejected tools as parallel dependencies.
