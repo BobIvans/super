@@ -127,3 +127,20 @@ Every final handoff contains:
 ## Safety boundary
 
 Agents may autonomously research, design, create isolated candidates, run approved tests, analyze results and propose promotions. They must not silently mutate the live production runtime, overwrite another agent's workspace, merge their own change, rotate secrets, incur unapproved spend or perform destructive external actions. Use immutable candidate versions and an explicit, auditable rollout with a known-good rollback target.
+
+
+## Continuous Co-Evolution operating rules
+
+Read `docs/architecture/CONTINUOUS_COEVOLUTION_CONTROL.md` before proposing scheduler, measurement, cache, context, reasoning-budget or self-optimization changes.
+
+The Open Book must let every agent discover other agents' goals, current tasks, dependencies, progress, blockers, resource requests, experiment/profile and artifacts. Do not broadcast full transcripts into every prompt; use shared state, event subscriptions and pull-based retrieval.
+
+Keep the full swarm productive where possible. Its real traffic is part of the target co-evolution workload. Tag every request/task with provenance and report raw observed results. Do not call all other agent traffic "pollution" or remove it from system-level goodput. For causal comparisons preserve the treatment/control design and separate raw, adjusted and causal metrics.
+
+Model workflows as DAGs; prioritize actual critical-path bottlenecks and downstream blockers. Account for KV eviction externalities only when victim/reuse/recompute events are linked; show uncertain attribution as a range. Use fair scheduling (remaining-work estimate + bounded blocker boost + aging/fairness), not self-declared urgency.
+
+Use predictive compatibility and resource models to prune the candidate space, but retain uncertainty and an exploration budget. Store pair relationships as complementary, dependency, substitute, contending, conflicting-interface or unknown. Unknown is not incompatible. A predicted interaction is never a measured interaction.
+
+Preserve a global Champion and a MAP-Elites-style set of verified profiles for distinct workload niches. Contextual policies may select only prevalidated safe request-level profiles and must retain an exploration/rollback path. Engine/kernel changes that require restart remain deployment-level experiments.
+
+Never permanently reject a candidate because one short or mismatched workload failed to show a gain. Preserve statuses for insufficient data, high-load retry, long-context retry, warm-cache retry, incompatibility and correctness failure. Keep historic evidence; mark it stale when exact dependencies change.
