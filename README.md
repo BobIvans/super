@@ -14,6 +14,7 @@ A hardware-aware inference and agent-swarm infrastructure project targeting one 
 - [Agent-driven optimization](docs/architecture/AGENT_DRIVEN_OPTIMIZATION.md) — post-bring-up experiment swarm, GPU leases and promotion gates.
 
 - [Swarm Operating System](docs/architecture/SWARM_OPERATING_SYSTEM.md) — universal agent roles, parallel workstreams, shared intelligence graph and capability-first design.
+- [Continuous Co-Evolution Control](docs/architecture/CONTINUOUS_COEVOLUTION_CONTROL.md) — DAG critical paths, mixed-traffic provenance, causal experiments, fair scheduling, KV admission, MAP-Elites, checkpoint-drain and evidence freshness.
 - [Experimental Window Runbook](docs/architecture/EXPERIMENTAL_WINDOW_RUNBOOK.md) — single-window hardware-on sequence and prioritized candidate test queue.
 - [SUPER Goodput Optimization skill](.agents/skills/super-goodput-optimization/SKILL.md) — mandatory universal agent objective and optimization loop.
 - [Repository Archaeology skill](.agents/skills/repository-archaeology/SKILL.md) — inspect old docs, backlogs, tests, failed/abandoned work and Git history.
