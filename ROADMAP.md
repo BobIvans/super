@@ -1,28 +1,25 @@
 # SUPER Roadmap
 
-> Provisional build direction. Only current selected blocks and active candidates appear here. Replaced/rejected options belong in \`ARCHITECTURE_DECISIONS.md\`, never as parallel dependencies here.
+> **Primary objective:** maximize aggregate verified swarm goodput on 4 × MI300X. Single-stream latency is secondary. Architecture remains provisional; alternatives/history live in ARCHITECTURE_DECISIONS.md.
 
 | Building block | Function | Why included | Status |
 |---|---|---|---|
-| DeepSeek-V4.1-Flash-1214 | Target model | User's sole model target | Selected |
-| vLLM + ROCm + AITER, TP4 | Serve one model across 4 × MI300X | Current MI300X recipe | Selected |
-| Engram pinned-host offload + FULL_DECODE_ONLY graphs | Fit and run gfx942 workload | MI300X-specific runtime workarounds | Selected |
-| Pinned runtime manifest | Lock image digest, versions, commits and launch args | Reproducible results | Selected |
-| 0909 → 1214 benchmark/eval harness | Compare serving and agent quality | Separate hardware gain from model change | Selected |
-| DSpark (5 draft tokens) | Speculative decode | Existing MI300X recipe lineage; verify on 1214 | Candidate |
-| FlashInfer kernel lab | A/B supported attention/decode kernels | Find gains without destabilizing baseline | Candidate |
-| SPX/NPS1 device profile | Full-device memory topology | Simple starting point; benchmark topology | Candidate |
-| Adaptive Resource Governor | Dynamic context/KV/compute allocation | Reduce idle reservations and KV pressure | Candidate |
-| Central Tool Execution Broker | Lease and audit shared tool side effects | Safe parallel agent work | Candidate |
-| Shared task/artifact graph + isolated workspaces | Knowledge sharing without write conflicts | Improve swarm synergy and parallelism | Candidate |
-| Lifecycle/event telemetry | Track progress, blockers, resource use and recovery | Make swarm behaviour observable | Candidate |
+| DeepSeek-V4.1-Flash-1214 | Target model | Sole model target | Selected |
+| vLLM + ROCm + AITER, TP4 | Main serving backend | Best-evidenced MI300X baseline | Selected |
+| Engram pinned-host offload | Move Engram tables out of HBM | Preserves KV capacity | Selected |
+| Immutable runtime manifest | Lock ROCm, vLLM, AITER, image digest and flags | Reproducible runs | Selected |
+| Aggregate goodput harness | Measure tasks/h, accepted patches/h, aggregate prefill/decode tok/s | Optimize whole swarm | Selected |
+| DSpark 5 + verification A/B | Speculative decode; fixed vs adaptive | Increase aggregate decode output | Candidate |
+| FlashInfer kernel lab | A/B supported attention/decode operations | Find kernel-level gains | Candidate |
+| SGLang TP4 token-parallel prefill | Alternative prefill path | 1214 TP4 tests show lower median TTFT; stalls unresolved | Candidate |
+| vLLM CPU/FS KV tiering | Offload inactive KV blocks | Increase session capacity; verify ROCm layout | Candidate |
+| Workload-aware KV placement | Reuse-frequency / BraidKV-style load deadlines | Reduce reload stalls and prefill delay | Candidate |
+| Adaptive Resource Governor | Allocate context, KV and compute dynamically | Maximize live goodput under HBM pressure | Candidate |
+| Tool Execution Broker | Coordinate shared side effects | Safe parallel execution | Candidate |
+| Shared task/artifact graph + isolated workspaces | Share knowledge without write conflicts | Increase useful collaboration | Candidate |
+| Lifecycle/event telemetry | Track progress, blockers, resource pressure and recovery | Make swarm observable | Candidate |
+| SPX/NPS1 profile | Full-device memory topology | Simple initial topology to benchmark | Candidate |
 
 ## Promotion rule
 
-A Candidate becomes Selected only after:
-1. Exact target hardware/model compatibility is demonstrated.
-2. A reproducible benchmark or correctness test exists.
-3. The result is better on a stated metric without unacceptable regression.
-4. An implementation owner, interface and rollback path are defined.
-
-No other inference engine, memory framework, scheduling framework or auxiliary model is an implicit dependency. The roadmap is intentionally replaceable.
+Promote a Candidate only after exact target compatibility, reproducible tests, aggregate-goodput improvement, quality guardrails and rollback are demonstrated. Do not add replaced/rejected tools as parallel dependencies.
