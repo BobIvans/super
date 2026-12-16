@@ -162,3 +162,23 @@ Agents are encouraged to autonomously create candidate branches, worktrees, adap
 ## 14. Capability-first replacement
 
 Rejecting a project does not mean abandoning the function it attempted to provide. Maintain function-neutral capability contracts, adapter interfaces, conformance tests and replaceable implementations. In particular, keep the Shared Context Efficiency Layer requirement (exact prefix reuse, application context deduplication/retrieval, durable shared artifacts and compatible KV offload as distinct mechanisms) even though Apohara ROMY cross-agent KV sharing is rejected as the default performance path.
+
+## 15. Continuous co-evolution, causality and fair scheduling
+
+Read `docs/architecture/CONTINUOUS_COEVOLUTION_CONTROL.md` before implementing or changing swarm scheduling, mixed-load metrics, A/B/switchback experiments, reasoning-budget policies, KV admission/eviction, checkpoint-drain, evidence freshness or predictive experiment selection.
+
+The shared Open Book must let agents discover other agents' goals, tasks, dependencies, progress, blockers, resource requests and artifact references. Do not copy every agent transcript into every other agent prompt; use queryable shared state, event subscriptions and pull-based retrieval.
+
+Trace workflows as DAGs. Record spans and dependency edges; do not sum overlapping parallel stage durations as if they were serial. Measure critical-path contribution and downstream blockers before deciding which stage to optimize.
+
+Preserve three distinct measurement layers: raw observed values, adjusted descriptive estimates, and causal treatment effects. CUPED covariates must be pre-treatment or justified by a valid design; do not automatically adjust away treatment mediators such as candidate-induced queue depth, active batch size or KV occupancy. Keep warmup/washout samples labelled and retained.
+
+Use block-aware statistical inference for correlated requests. Never treat every request in one batch as an independent experiment. Sequential stopping must declare assumptions, block structure, error bounds and decision reason. Insufficient evidence means "needs more data/profile", not permanent rejection.
+
+Use SRPT only as an input to a fair workflow scheduler: combine estimated remaining verified work, verified dependency blocker impact, priority aging, per-class minimum service and quotas. Prevent self-declared urgency and starvation. KV high/low watermarks must be calibrated from measured usable KV headroom and use hysteresis; do not hardcode a universal occupancy percentage.
+
+Maintain a niche archive of validated configuration profiles where workload regimes differ. Contextual bandits may select only already validated safe request-level profiles; engine/kernel changes requiring restart remain deployment-level experiments. Preserve immutable evaluation/holdout assets and the immutable watchdog.
+
+A drain/restart must checkpoint workflow/tool state and record replay costs. Do not claim exact live KV continuity or "zero loss" unless the pinned engine implements and validates it. Keep raw logs and evidence immutable when compacting agent context.
+
+Evidence is version-scoped. Critical model/runtime/kernel/layout/connector changes may invalidate compatibility evidence; mark it stale/retest-eligible without deleting historical results. Change-point detection locates shifts but does not prove causation; attribute changes with controlled ablations/bisection where possible.
