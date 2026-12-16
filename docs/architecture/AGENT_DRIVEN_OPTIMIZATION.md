@@ -155,3 +155,32 @@ The budget may move dynamically according to live pressure and expected marginal
 ## Success criterion
 
 The optimization swarm succeeds when the same fixed trace produces more independently verified task completions per hour, with unchanged or acceptable quality, reliability and tail latency—not when it merely generates more tokens or runs more agent processes.
+
+
+## Expanded swarm contract and one-window execution
+
+This design is implemented operationally through the [Swarm Operating System](SWARM_OPERATING_SYSTEM.md) and [Experimental Window Runbook](EXPERIMENTAL_WINDOW_RUNBOOK.md). Every worker follows the [SUPER Goodput Optimization skill](../../.agents/skills/super-goodput-optimization/SKILL.md); new/replacement work requires [Repository Archaeology](../../.agents/skills/repository-archaeology/SKILL.md), and GPU agents require [Controlled GPU Experiments](../../.agents/skills/controlled-gpu-experiments/SKILL.md).
+
+The swarm runs two concurrency planes:
+- **Engineering plane:** parallel repository history/test mining, external research, compatibility audits, optional adapters, container builds, CPU tests, telemetry, trace preparation, quality-suite construction, analysis and review.
+- **GPU plane:** the registry queues ready candidates; one lease owner controls all four TP4 devices; one runner executes one isolated GPU experiment at a time. A single swarm trace may contain many concurrent agent requests through one endpoint.
+
+### Registry, lease and runner ownership
+
+- The **Experiment Registry** owns durable hypothesis, candidate, dependency, status, run and artifact metadata. It records negative results and uses versioned state transitions.
+- The **GPU Lease Controller** owns atomic acquisition of the full device set, heartbeat, fencing token, stale-owner reconciliation and verified release.
+- The **Benchmark Runner** accepts only a valid lease and immutable run manifest; it fingerprints the environment, stages candidates, runs preflight/warmup/measurement/quality checks, flushes artifacts and verifies cleanup.
+- The **Observer/Telemetry** links task, request, experiment, run and artifact IDs. It records prefill/decode, latency, throughput, queueing, HBM/KV, Engram/host memory, failures, retries, fairness and final task outcomes.
+- The **Architecture Steward** alone changes canonical Selected/Candidate/Deferred/Replaced/Rejected status after independent review.
+
+Machine-readable contracts are in `docs/schemas/experiment-record.schema.json`, `gpu-lease.schema.json` and `benchmark-result.schema.json`.
+
+A lease timeout is not proof that the devices are free. The controller must reconcile running processes before granting another lease. Redis or a message bus may notify workers, but there must be one authoritative lock/state store and monotonically increasing fencing tokens.
+
+### Candidate autonomy
+
+The swarm should build and prepare many alternatives before and during the hardware window. It must not secretly rewrite the live serving process. Candidate images/configs run under the controlled runner; promotion to a single live TP4 replica requires a reviewed manifest swap in an explicit maintenance window and a tested rollback. No blue/green canary should be claimed without a second full replica.
+
+### Capability preservation
+
+Tool rejection is not capability rejection. Keep the Shared Context Efficiency Layer as a replaceable requirement: exact native prefix reuse, application-level context/tool-output deduplication, durable shared artifacts/retrieval and compatible KV offload are separate mechanisms with separate conformance tests. Apohara ROMY cross-agent KV sharing remains rejected as the default speed path based on its own GATE #0 result; future tools may satisfy the capability only with new, measured evidence.
