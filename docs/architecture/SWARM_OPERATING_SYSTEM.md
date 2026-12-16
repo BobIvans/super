@@ -240,3 +240,20 @@ Agents may create and test candidates autonomously inside their isolated workspa
 ## 10. Success state
 
 The swarm is successful when it can turn every useful discovery into a traceable experiment and decision, steadily increasing verified aggregate work and useful token throughput without losing correctness, operational control or institutional memory.
+
+
+## 11. Continuous co-evolution controls
+
+The Open Book, DAG attribution, mixed-load causal measurement, fair scheduler, KV admission, niche-specific configuration archive, checkpoint-drain and evidence freshness rules are specified in [Continuous Co-Evolution Control](CONTINUOUS_COEVOLUTION_CONTROL.md).
+
+Treat this as a refinement of the shared mission:
+- all agents can inspect the live agent directory, tasks, blockers, current work and evidence;
+- full transcripts remain on-demand artifacts, not broadcast context;
+- the swarm's own traffic is part of the production/co-evolution workload and must be attributed rather than discarded;
+- request-level raw metrics, resource-accounting estimates and causal effects remain distinct;
+- workflow critical path and KV eviction externalities are measured explicitly;
+- fair scheduling combines remaining work, downstream blocker value and aging;
+- validated profiles may be retained by workload niche instead of one universal Champion;
+- engine-level changes use checkpoint-drain and immutable rollback rather than in-place mutation.
+
+The detailed formulas and assumptions are in that specification. It intentionally labels predictions and estimates separately from observed facts and causal evidence.
