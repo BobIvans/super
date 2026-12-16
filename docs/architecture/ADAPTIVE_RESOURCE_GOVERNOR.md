@@ -149,3 +149,23 @@ Aggregate goodput is the optimization target: verified tasks/hour and accepted p
 - How should priority and marginal value be calibrated without allowing agents to game the scheduler?
 
 No specific framework is selected until these questions are answered with exact MI300X/1214 tests.
+
+
+## Registry and lease-controller boundary
+
+ARG is the policy plane, not the GPU lock implementation.
+
+- ARG determines how much budget may be assigned to live serving versus optimization, using measured serving pressure, deadlines and expected marginal goodput.
+- The Experiment Registry records the durable queue, hypothesis, candidate, run, evidence and lifecycle.
+- The GPU Lease Controller atomically owns the complete TP4 device set and fences stale workers.
+- The Benchmark Runner executes one authorized immutable run and releases the lease only after process cleanup is verified.
+
+Do not let ARG grant GPU access directly or use separate scheduler locks as a second source of truth. It submits eligible optimization work to the registry; the lease controller authorizes execution.
+
+## One-window utilization policy
+
+During a reserved hardware window, the owner may set a high optimization budget. Keep CPU/control-plane lanes fully parallel: repository archaeology, external discovery, building candidate images, CPU tests, telemetry analysis, quality verification, trace preparation and review. Feed the GPU runner from pre-staged artifacts and rank ready runs by P0-P4 priority, expected information gain per GPU-minute, dependency impact and queue age.
+
+The runner still executes one isolated GPU test at a time. Many agent requests inside a single workload trace can execute concurrently through one vLLM endpoint to measure real aggregate swarm goodput. This distinction allows high swarm concurrency without making isolated A/B results uninterpretable.
+
+See [Swarm Operating System](SWARM_OPERATING_SYSTEM.md), [Experimental Window Runbook](EXPERIMENTAL_WINDOW_RUNBOOK.md) and [Controlled GPU Experiments skill](../../.agents/skills/controlled-gpu-experiments/SKILL.md).
