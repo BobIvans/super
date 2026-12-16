@@ -1,0 +1,119 @@
+# Adaptive Resource Governor (ARG) — Provisional Design
+
+**Status:** Candidate; architecture concept only, not a selected library or implemented scheduler.
+
+## Goal
+
+Maximize verified task progress across many agent sessions while keeping the four MI300X GPUs focused on one DeepSeek-V4.1-Flash-1214 serving system. Dynamically share live context/KV and compute instead of reserving maximum context for every session.
+
+## Separate the resource domains
+
+Do not treat these as one number:
+
+- **Agent population:** all registered agent/task sessions, including sleeping and blocked sessions.
+- **Runnable set:** sessions eligible for inference now.
+- **Live decode concurrency:** sequences actively decoding.
+- **KV residency:** token states currently occupying HBM.
+- **Durable context:** task checkpoints, summaries and artifacts outside the active KV pool.
+- **Compute budget:** prefill/decode service time and queue capacity.
+- **Host tier:** Engram tables, optional KV offload and durable state compete for host RAM/bandwidth differently.
+
+A theoretical KV token budget does not imply the same number of admitted sessions or productive concurrent agents.
+
+## Per-session contract
+
+Each session declares:
+- \`min_context\`: minimum viable working context.
+- \`soft_target\`: preferred context size.
+- \`hard_limit\`: maximum context accepted by policy/model.
+- \`priority\`: task importance.
+- \`deadline/urgency\`: time sensitivity.
+- \`dependency_criticality\`: impact on blocked downstream work.
+- \`marginal_value\`: expected task progress from more context/compute.
+- \`checkpoint_ref\`: durable recovery point.
+- \`state\`: runnable, waiting, suspended, blocked or terminal.
+
+These values are estimates and must be updated from task outcomes; they are not model confidence claims.
+
+## Allocation policy
+
+1. Reserve a minimum viable budget for admitted runnable tasks.
+2. Allocate additional KV and compute from a shared burst pool.
+3. Rank incremental requests by expected marginal progress per incremental resource cost, adjusted for urgency and downstream dependency impact.
+4. Apply weighted fairness and aging so low-priority work cannot wait forever.
+5. Keep per-project or per-class minimum service where needed; cap monopolization by any one task.
+6. Admit work only when it can make progress within the latency and memory budget; otherwise queue it as a resumable session.
+
+A provisional score for an incremental allocation is:
+
+\`score_i = (expected_marginal_progress_i × urgency_i × dependency_impact_i × aging_i) / incremental_resource_cost_i\`
+
+The score is a policy sketch, not a fixed mathematical truth. Calibrate weights using completed-task quality, latency and resource telemetry.
+
+## Pressure control
+
+Use measured pressure signals, not hardcoded assumptions:
+- free KV blocks and allocator fragmentation;
+- HBM headroom and graph/indexer workspace;
+- prefill/decode queue depth and tail latency;
+- cache hit/reuse value;
+- host RAM and memory-bandwidth pressure;
+- session progress and time since last useful progress.
+
+Suggested modes:
+
+| Mode | Trigger | Action |
+|---|---|---|
+| Green | Healthy HBM/KV and queue latency | Admit normally; retain useful hot prefixes |
+| Amber | KV headroom or latency approaches measured guardrail | Stop speculative over-admission; identify cold/idle/low-marginal-value sessions; request staged checkpoint/compaction or offload |
+| Red | Admission/latency safety limit breached | Backpressure new work; suspend only checkpointed sessions; resume by priority plus aging when capacity returns |
+
+Thresholds must be learned from the hardware benchmark; do not invent percentages before measuring.
+
+## Compaction and eviction are different operations
+
+- **Context compaction:** convert long conversational history into a verified task state (goal, constraints, decisions, evidence, open questions, tool state and artifact references), then rebuild a shorter model prompt.
+- **KV eviction:** release cached token states; may require recomputation if the session returns.
+- **KV offload:** move cache tensors to a slower tier; measure transfer and access costs.
+- **Prefix reuse:** retain/reuse shared prefix computations where the serving engine and model layout support it.
+
+Do not claim that summarization directly frees HBM until the old KV blocks are actually released. Do not claim eviction preserves exact continuation without recompute.
+
+## Avoid synchronized compression waves
+
+- Select a small batch of sessions per control interval.
+- Rate-limit compaction and checkpoint operations with a token bucket.
+- Add jitter to non-urgent maintenance.
+- Use hysteresis: do not oscillate rapidly between green/amber/red.
+- Protect sessions in critical sections or with active tool transactions.
+- Require a checkpoint before suspension.
+- Never broadcast "everyone compress now" to the full swarm.
+
+## Collaboration and fairness
+
+Keep knowledge sharing permissive: agents may read shared evidence, request help, challenge assumptions and reuse immutable artifacts. Keep shared writes/tool side effects coordinated via the tool broker.
+
+Use task ownership and specialization rather than equal token budgets. Allow dynamic peer assistance when it has positive expected value, but avoid duplicated parallel work through task claims, artifact references and dependency tracking. Retain independent review capacity for high-risk changes.
+
+## Required metrics
+
+- accepted tasks / verified patches per GPU-hour;
+- completion rate and recovery rate;
+- useful tokens per successful task;
+- TTFT, TPOT/ITL and p95/p99 end-to-end latency;
+- active / queued / suspended session counts;
+- KV tokens/bytes, fragmentation, eviction and replay costs;
+- HBM and host-memory pressure;
+- compaction frequency, quality loss and time-to-resume;
+- tool conflict, retry and duplicate-action rates;
+- starvation time and fairness by task class.
+
+## Open implementation questions
+
+- Which serving-engine APIs expose admission, sequence pause/resume and KV telemetry?
+- Can the current MI300X vLLM runner safely suspend/resume individual sequences, or must ARG operate above the API boundary?
+- Which cache tiers are supported for this V4.1 layout on ROCm?
+- What checkpoint format preserves exact tool/task state?
+- How should priority and marginal value be calibrated without allowing agents to game the scheduler?
+
+No specific framework is selected until these questions are answered with exact MI300X/1214 tests.
