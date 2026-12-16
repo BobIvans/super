@@ -184,3 +184,12 @@ The swarm should build and prepare many alternatives before and during the hardw
 ### Capability preservation
 
 Tool rejection is not capability rejection. Keep the Shared Context Efficiency Layer as a replaceable requirement: exact native prefix reuse, application-level context/tool-output deduplication, durable shared artifacts/retrieval and compatible KV offload are separate mechanisms with separate conformance tests. Apohara ROMY cross-agent KV sharing remains rejected as the default speed path based on its own GATE #0 result; future tools may satisfy the capability only with new, measured evidence.
+
+
+## Continuous co-evolution refinement
+
+The original exclusive TP4 lease rule remains necessary for isolated engine/kernel A/B tests. It must not be interpreted as a rule to stop the whole agent swarm during every experiment.
+
+The system should capture the live swarm as the target workload, with per-request and per-task provenance. For causal comparisons, use controlled request-level assignment where the parameter is safely hot-swappable, or controlled switchback/maintenance windows for cold engine changes. Preserve raw traffic and causal estimates separately.
+
+See [Continuous Co-Evolution Control](CONTINUOUS_COEVOLUTION_CONTROL.md) for DAG critical-path attribution, eviction tax, CUPED caveats, washout, sequential inference, scheduler fairness, watermark admission, profile niches, checkpoint-drain and evidence freshness.
