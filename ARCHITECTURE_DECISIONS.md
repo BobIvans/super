@@ -405,3 +405,24 @@ A future out-of-the-box tool may replace this implementation if it satisfies the
 - **Selected (policy):** all agents may prepare independent candidate versions and run approved checks, but no agent may silently alter the live production runtime.
 - **Selected (policy):** parallelize engineering and candidate preparation; serialize isolated GPU benchmark runs behind one full TP4 lease. Measure many-agent concurrency through one shared endpoint in one workload.
 - **Candidate capability:** Shared Context Efficiency Layer remains required and replaceable even though Apohara ROMY cross-agent KV sharing is Rejected.
+
+
+## Continuous Co-Evolution control block — 2026-12-16
+
+**Status:** Candidate architecture refinements; formulas and policy thresholds require calibration on the exact target. No mechanism is claimed implemented or benchmarked.
+
+Added capability requirements:
+- Open Book live agent directory and task/resource state, with pull-based context retrieval rather than transcript broadcast.
+- Workflow DAG critical-path attribution and downstream blocker tracking.
+- Request/task/experiment/config provenance, including KV eviction-victim and recompute events.
+- Separate raw observations, adjusted descriptive estimates and causal treatment effects.
+- Switchback block states, measured washout/carryover, sequential inference and autocorrelation-aware uncertainty.
+- SRPT-style remaining-work signal combined with blocker boost, priority aging, fairness floors and anti-gaming quotas.
+- Calibrated KV high/low watermark admission with hysteresis; no universal hardcoded occupancy threshold.
+- Reasoning-effort elasticity by task class and constrained per-step profile selection.
+- MAP-Elites-style niche archive plus safe contextual selection among prevalidated profiles.
+- Graceful checkpoint-drain with durable workflow/tool state and explicit replay accounting; no unsupported promise of exact KV preservation.
+- Semantic context compaction with immutable source artifacts.
+- Version-scoped evidence freshness, prediction calibration and causal bisection.
+
+The formulas, assumptions, failure modes and incremental implementation order are specified in [docs/architecture/CONTINUOUS_COEVOLUTION_CONTROL.md](docs/architecture/CONTINUOUS_COEVOLUTION_CONTROL.md). The experiment catalog adds corresponding P0–P3 validation tasks.
