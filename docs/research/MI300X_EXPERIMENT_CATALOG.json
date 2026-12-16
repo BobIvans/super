@@ -1,0 +1,1236 @@
+{
+  "schema_version": "1.0",
+  "catalog_id": "super-mi300x-initial-window",
+  "target": {
+    "model": "DeepSeek-V4.1-Flash-1214",
+    "gpu": "4x AMD MI300X",
+    "topology": "single-node TP4",
+    "serving_baseline": "vLLM + ROCm + AITER + Engram pinned-host offload; FULL_DECODE_ONLY graphs",
+    "optimization_objective": "maximize verified swarm goodput and useful aggregate generation without quality, reliability or fairness regression"
+  },
+  "policy": {
+    "initial_status": "PREPARE_OFFLINE",
+    "gpu_rule": "one isolated TP4 GPU experiment at a time; all four devices are leased atomically",
+    "parallel_rule": "research, archaeology, candidate preparation, CPU tests, trace work, quality-suite construction, analysis and review run concurrently",
+    "swarm_load_rule": "many agent requests may be concurrent inside one declared run through one serving endpoint",
+    "promotion_rule": "correctness and quality are hard gates; candidates require paired baseline comparison, repeated confirmation and independent review",
+    "evidence_labels": [
+      "measured",
+      "smoke_tested",
+      "synthetic",
+      "simulated",
+      "projected",
+      "unverified"
+    ]
+  },
+  "experiment_groups": [
+    {
+      "id": "P0",
+      "priority": "P0",
+      "purpose": "Bring-up, compatibility, correctness and baseline",
+      "experiments": [
+        {
+          "id": "P0-001",
+          "title": "Hardware and runtime fingerprint",
+          "hypothesis": "A stable, fully captured environment is required for interpretable comparisons.",
+          "compare": "No comparison; capture the starting host and software state.",
+          "gpu_lease": "none",
+          "prerequisites": [],
+          "parallel_preparation": [
+            "host inventory",
+            "device UUID/SKU",
+            "topology and NUMA map",
+            "driver and ROCm versions",
+            "RAM/storage/network",
+            "container digest"
+          ],
+          "method": [
+            "inventory all four devices",
+            "verify no stale GPU processes",
+            "capture full environment fingerprint",
+            "save immutable baseline manifest"
+          ],
+          "metrics": [
+            "device health",
+            "topology",
+            "HBM capacity",
+            "host memory",
+            "runtime versions"
+          ],
+          "stop_if": [
+            "device health failure",
+            "unknown or inconsistent device topology"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P0-002",
+          "title": "Exact 1214 TP4 baseline startup and memory fit",
+          "hypothesis": "The selected vLLM/ROCm/AITER/Engram configuration starts reliably on the exact four-card system.",
+          "compare": "Selected baseline only.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-001"
+          ],
+          "parallel_preparation": [
+            "pin model revision and weight hashes",
+            "pre-stage image and weights",
+            "validate launch configuration statically"
+          ],
+          "method": [
+            "launch one TP4 server",
+            "verify all ranks",
+            "inspect Engram host-offload logs",
+            "record HBM/KV/graph/indexer memory"
+          ],
+          "metrics": [
+            "startup success",
+            "per-rank memory",
+            "HBM headroom",
+            "host RAM",
+            "startup time"
+          ],
+          "stop_if": [
+            "OOM",
+            "offload not active on a rank",
+            "rank inconsistency",
+            "model revision mismatch"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P0-003",
+          "title": "Correctness, tool-call and long-context suite",
+          "hypothesis": "The baseline preserves model and agent workflow correctness before optimization.",
+          "compare": "Golden task and tool-use suite on baseline.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-002"
+          ],
+          "parallel_preparation": [
+            "prepare fixed reasoning set",
+            "prepare patch-generation tasks",
+            "prepare tool-call assertions",
+            "prepare long-context retrieval and recovery cases"
+          ],
+          "method": [
+            "run all golden tasks",
+            "validate exact tool arguments/results",
+            "validate long-context retrieval",
+            "run restart and session recovery checks"
+          ],
+          "metrics": [
+            "pass rate",
+            "tool-call validity",
+            "patch-test pass rate",
+            "long-context recall",
+            "recovery success"
+          ],
+          "stop_if": [
+            "critical correctness failure",
+            "tool-call protocol regression",
+            "unsafe or corrupted state"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P0-004",
+          "title": "Baseline concurrency and mixed swarm trace",
+          "hypothesis": "A fixed realistic trace reveals the current aggregate serving and task-goodput frontier.",
+          "compare": "Baseline at concurrency 1, 2, 4, 8, 16, 32 and higher only while stable.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-003"
+          ],
+          "parallel_preparation": [
+            "capture agent trace",
+            "normalize prompt/output distribution",
+            "prepare mixed research/coding/review/tool-wait workloads"
+          ],
+          "method": [
+            "replay through one endpoint",
+            "increase concurrency in controlled steps",
+            "retain raw per-request and per-task events"
+          ],
+          "metrics": [
+            "prefill tok/s",
+            "decode tok/s",
+            "aggregate output tok/s",
+            "TTFT/TPOT p50/p95/p99",
+            "verified tasks/hour",
+            "accepted patches/hour",
+            "errors",
+            "starvation"
+          ],
+          "stop_if": [
+            "quality falls below gate",
+            "sustained resource instability",
+            "failure rate exceeds declared guardrail"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P0-005",
+          "title": "End-to-end request/task/resource provenance",
+          "hypothesis": "Every agent action, request, config and outcome can be joined without guessing; attribution is complete enough for mixed-load analysis.",
+          "compare": "Instrumented shared swarm trace with event-schema validation and reconciliation against engine/gateway counters.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-004"
+          ],
+          "method": [
+            "tag agent/task/request/trace/experiment/config IDs at ingress",
+            "capture raw request timing and token counters",
+            "join gateway, engine, tool and task-verifier events",
+            "reconcile totals and report missing/duplicate events"
+          ],
+          "metrics": [
+            "provenance completeness",
+            "unattributed request rate",
+            "token counter reconciliation",
+            "timestamp skew",
+            "trace join success"
+          ],
+          "stop_if": [
+            "provenance gaps prevent reliable attribution",
+            "telemetry overhead breaches measured budget"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P0-006",
+          "title": "Workflow DAG and critical-path tracing",
+          "hypothesis": "End-to-end latency and throughput bottlenecks can be attributed to dependency paths rather than summed stage durations.",
+          "compare": "Current trace representation vs DAG/span representation with dependency edges and critical-path calculation.",
+          "gpu_lease": "none",
+          "prerequisites": [
+            "P0-004"
+          ],
+          "method": [
+            "record task/tool/model/test/review spans and dependency edges",
+            "calculate makespan and near-critical paths",
+            "attribute parallel overlaps without double counting",
+            "validate computed completion time against workflow timestamps"
+          ],
+          "metrics": [
+            "DAG completeness",
+            "critical-path duration",
+            "stage critical share",
+            "near-critical path count",
+            "E2E reconciliation error"
+          ],
+          "stop_if": [
+            "DAG makespan does not reconcile with observed completion",
+            "parallel intervals are double counted"
+          ],
+          "status": "PREPARE_OFFLINE"
+        }
+      ]
+    },
+    {
+      "id": "P1",
+      "priority": "P1",
+      "purpose": "Maximize inference throughput and batching efficiency",
+      "experiments": [
+        {
+          "id": "P1-010",
+          "title": "DSpark five-token fixed versus adaptive verification",
+          "hypothesis": "A suitable verification policy increases aggregate decode throughput while preserving exact output quality.",
+          "compare": "No speculative decode vs fixed verification vs adaptive verification.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-004"
+          ],
+          "parallel_preparation": [
+            "verify DSpark build/version",
+            "prepare trace-based acceptance capture",
+            "separate synthetic microbench from natural acceptance"
+          ],
+          "method": [
+            "smoke correctness",
+            "measure real acceptance by workload/context",
+            "replay fixed mixed trace",
+            "repeat winners"
+          ],
+          "metrics": [
+            "real acceptance length",
+            "decode tok/s",
+            "verified tasks/hour",
+            "rejection waste",
+            "HBM",
+            "p95/p99"
+          ],
+          "stop_if": [
+            "tool/reasoning output mismatch",
+            "quality regression",
+            "no improvement after confirmation"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P1-011",
+          "title": "Continuous batching and admission sweep",
+          "hypothesis": "Tuned queue/admission and batch limits increase aggregate goodput at target swarm concurrency.",
+          "compare": "Baseline settings vs one changed scheduler/batch parameter at a time.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-004"
+          ],
+          "parallel_preparation": [
+            "collect engine scheduler parameters",
+            "prepare fixed concurrency sweep"
+          ],
+          "method": [
+            "sweep one parameter",
+            "measure queueing and completion",
+            "test mixed short/long sessions"
+          ],
+          "metrics": [
+            "aggregate output tok/s",
+            "prefill tok/s",
+            "completed requests/s",
+            "verified tasks/hour",
+            "queue delay",
+            "starvation",
+            "p99"
+          ],
+          "stop_if": [
+            "starvation or p99 breaches declared guardrail",
+            "quality drops"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P1-012",
+          "title": "Prefill chunking and prefill/decode scheduling",
+          "hypothesis": "Scheduling changes reduce prefill stalls without harming decode throughput or overall task goodput.",
+          "compare": "Current baseline vs supported chunked/token-parallel/scheduling configuration.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-004"
+          ],
+          "parallel_preparation": [
+            "verify exact engine support",
+            "inspect known repeated-prompt stall reports",
+            "prepare long and short prompt mix"
+          ],
+          "method": [
+            "run correctness smoke",
+            "measure prefill and decode independently",
+            "stress sequential long prompts and concurrent decode"
+          ],
+          "metrics": [
+            "prefill tok/s",
+            "decode tok/s",
+            "TTFT",
+            "TPOT",
+            "stall count/duration",
+            "verified tasks/hour"
+          ],
+          "stop_if": [
+            "repeated-prompt stall",
+            "correctness failure",
+            "decode or task goodput regression"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P1-013",
+          "title": "AITER/native kernel baseline and targeted alternatives",
+          "hypothesis": "A supported operation-specific kernel improves the real model path without layout/numerical errors.",
+          "compare": "AITER/native selected operation vs one candidate implementation at a time.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-004"
+          ],
+          "parallel_preparation": [
+            "map actual operator path",
+            "verify exact gfx942 support",
+            "prepare numerical tolerance tests"
+          ],
+          "method": [
+            "kernel micro-smoke",
+            "numerical comparison",
+            "full trace confirmation only for supported candidates"
+          ],
+          "metrics": [
+            "operator latency",
+            "numerical error",
+            "aggregate decode/prefill",
+            "task goodput",
+            "memory"
+          ],
+          "stop_if": [
+            "unsupported layout/dtype",
+            "numerical mismatch",
+            "no end-to-end benefit"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P1-014",
+          "title": "FlashInfer operation-specific A/B",
+          "hypothesis": "One compatible FlashInfer operation may outperform its current counterpart.",
+          "compare": "One targeted FlashInfer kernel path vs current AITER/native path.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P1-013"
+          ],
+          "parallel_preparation": [
+            "pin FlashInfer ROCm build",
+            "identify exact vLLM integration boundary",
+            "validate NHD/layout/dtype assumptions"
+          ],
+          "method": [
+            "isolated operation smoke",
+            "numerical parity",
+            "end-to-end trace if operator is on the active path"
+          ],
+          "metrics": [
+            "kernel latency",
+            "numerical parity",
+            "prefill/decode tok/s",
+            "task goodput"
+          ],
+          "stop_if": [
+            "kernel not on active model path",
+            "integration needs unrelated engine fork",
+            "correctness mismatch"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P1-015",
+          "title": "Graph-capture and runtime flag validation",
+          "hypothesis": "A small set of supported capture/runtime settings may reduce overhead without destabilizing the MI300X TP4 path.",
+          "compare": "Selected FULL_DECODE_ONLY baseline vs one documented setting change.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-004"
+          ],
+          "parallel_preparation": [
+            "audit exact TP4 launch flags",
+            "prepare repeated start/restart tests"
+          ],
+          "method": [
+            "change one flag",
+            "verify capture path",
+            "run repeated prompts and concurrency trace"
+          ],
+          "metrics": [
+            "startup stability",
+            "decode tok/s",
+            "p95/p99",
+            "graph errors",
+            "memory"
+          ],
+          "stop_if": [
+            "capture failure",
+            "unsupported TP4 setting",
+            "unstable restart"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P1-016",
+          "title": "Switchback design, washout and carryover validation",
+          "hypothesis": "Counterbalanced blocks with measured washout provide a more credible candidate-vs-control comparison while the swarm stays active.",
+          "compare": "Randomized/counterbalanced Champion and candidate blocks vs naive adjacent-window comparison.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-005",
+            "P0-006"
+          ],
+          "method": [
+            "log WARMUP/WASHOUT/MEASURED/DRAIN states",
+            "estimate residual queue/cache carryover",
+            "compare outcomes across load/context strata",
+            "retain excluded transition data for diagnostics"
+          ],
+          "metrics": [
+            "block-level goodput effect",
+            "washout duration/state",
+            "carryover estimate",
+            "block variance",
+            "confidence interval"
+          ],
+          "stop_if": [
+            "carryover is unmeasured or materially contaminates treatment assignment"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P1-017",
+          "title": "Sequential inference and autocorrelation calibration",
+          "hypothesis": "Anytime-valid stopping and block-aware uncertainty reduce false wins from repeated peeking and correlated requests.",
+          "compare": "Naive request-level significance vs predeclared block-aware sequential method using simulated and captured traces.",
+          "gpu_lease": "none",
+          "prerequisites": [
+            "P0-005",
+            "P0-006"
+          ],
+          "method": [
+            "simulate null and known-effect traces with realistic serial correlation",
+            "validate mSPRT/e-process assumptions",
+            "compare effective sample size, cluster/HAC SE and block bootstrap",
+            "measure false-positive and false-negative behavior"
+          ],
+          "metrics": [
+            "false positive rate",
+            "power",
+            "coverage",
+            "effective sample size",
+            "decision time"
+          ],
+          "stop_if": [
+            "method fails calibration under observed dependence",
+            "assumptions are undocumented"
+          ],
+          "status": "PREPARE_OFFLINE"
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "priority": "P2",
+      "purpose": "Reduce repeated prefill and manage KV/context pressure",
+      "experiments": [
+        {
+          "id": "P2-020",
+          "title": "Native APC shared-prefix baseline",
+          "hypothesis": "The actual swarm has reusable exact prefixes and native APC provides a measurable baseline.",
+          "compare": "APC disabled vs enabled on identical repeated-prefix trace.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-004"
+          ],
+          "parallel_preparation": [
+            "identify common system/tool prefixes",
+            "hash token-identical prefixes",
+            "prepare hit/miss trace"
+          ],
+          "method": [
+            "replay identical requests",
+            "measure cache reuse and cold/warm difference"
+          ],
+          "metrics": [
+            "prefix hit rate",
+            "tokens reused",
+            "prefill tok/s",
+            "TTFT",
+            "HBM",
+            "task goodput"
+          ],
+          "stop_if": [
+            "no reusable exact prefixes",
+            "cache causes correctness or memory regression"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P2-021",
+          "title": "Native KV OffloadingConnector A/B",
+          "hypothesis": "A compatible native offload path increases sustainable session capacity or goodput under memory pressure.",
+          "compare": "HBM-only/APC vs native connector with host DRAM tier.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P2-020"
+          ],
+          "parallel_preparation": [
+            "verify exact connector and KV layout",
+            "prepare cache pressure trace",
+            "measure host RAM capacity/bandwidth"
+          ],
+          "method": [
+            "low-load control",
+            "high-working-set stress",
+            "measure transfer and replay overhead"
+          ],
+          "metrics": [
+            "offload bytes",
+            "cache hits",
+            "TTFT/TPOT",
+            "host bandwidth",
+            "HBM headroom",
+            "tasks/hour"
+          ],
+          "stop_if": [
+            "unsupported layout",
+            "host bandwidth saturation",
+            "low-load regression without a high-load capacity benefit"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P2-022",
+          "title": "LMCache CPU-DRAM versus native offload",
+          "hypothesis": "LMCache may improve multi-turn agent workloads when the active working set exceeds HBM.",
+          "compare": "HBM/APC baseline vs native connector vs LMCache with same trace and DRAM budget.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P2-021"
+          ],
+          "parallel_preparation": [
+            "pin ROCm-compatible LMCache and vLLM versions",
+            "verify connector integration and cache-key determinism"
+          ],
+          "method": [
+            "low-load test",
+            "32-session-style high working-set test scaled to available hardware",
+            "repeat only if compatible and beneficial"
+          ],
+          "metrics": [
+            "TTFT",
+            "completed requests",
+            "prefill stalls",
+            "offload/reload bytes",
+            "host bandwidth",
+            "task goodput"
+          ],
+          "stop_if": [
+            "connector incompatibility",
+            "cache-key mismatch",
+            "no useful pressure regime"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P2-023",
+          "title": "Copium tool-output compression A/B",
+          "hypothesis": "Reversible compression of repetitive tool outputs reduces prompt tokens enough to improve end-to-end task goodput.",
+          "compare": "Raw tool outputs vs Copium adapter on the same captured tool trace.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-004"
+          ],
+          "parallel_preparation": [
+            "capture representative tool outputs",
+            "prepare reversible decode/retrieval tests",
+            "measure proxy CPU overhead"
+          ],
+          "method": [
+            "CPU-only recall/round-trip tests",
+            "then GPU trace with compression enabled",
+            "verify produced patches and answers"
+          ],
+          "metrics": [
+            "input tokens avoided",
+            "CPU/proxy overhead",
+            "prefill tok/s",
+            "quality/recall",
+            "tasks/hour"
+          ],
+          "stop_if": [
+            "missing facts",
+            "irreversible information loss",
+            "quality regression",
+            "CPU overhead erases benefit"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P2-024",
+          "title": "Function-neutral context compiler and shared artifact retrieval",
+          "hypothesis": "Canonical reusable facts and on-demand artifact retrieval reduce repeated exploration and prompt assembly across agents.",
+          "compare": "Baseline prompts vs canonical shared context and retrieval adapter.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-004"
+          ],
+          "parallel_preparation": [
+            "map repeated repository findings",
+            "build provenance-linked artifacts",
+            "prepare retrieval recall suite"
+          ],
+          "method": [
+            "CPU recall/provenance checks",
+            "multi-agent repeated-task replay",
+            "verify retrieved facts and final task outcomes"
+          ],
+          "metrics": [
+            "duplicate context bytes",
+            "input tokens",
+            "retrieval recall",
+            "prefill",
+            "duplicate task rate",
+            "verified tasks/hour"
+          ],
+          "stop_if": [
+            "provenance loss",
+            "retrieval misses critical constraints",
+            "no end-to-end goodput gain"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P2-025",
+          "title": "Engram, NUMA and host-memory bandwidth profile",
+          "hypothesis": "Host memory placement/bandwidth may limit offload and therefore cap total serving goodput.",
+          "compare": "Current pinned-host settings vs verified NUMA/affinity options.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-002"
+          ],
+          "parallel_preparation": [
+            "map NUMA/device affinity",
+            "prepare memory/bandwidth telemetry",
+            "audit host allocation settings"
+          ],
+          "method": [
+            "baseline memory profile",
+            "one NUMA/affinity change per run",
+            "repeat high-prefill/host-offload pressure"
+          ],
+          "metrics": [
+            "host RAM",
+            "memory bandwidth",
+            "offload latency",
+            "GPU stalls",
+            "task goodput"
+          ],
+          "stop_if": [
+            "offload loses pinning",
+            "memory pressure or correctness degrades"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P2-026",
+          "title": "KV retention and eviction policy",
+          "hypothesis": "Workload-aware retention may improve useful cache residency compared with one fixed recency policy.",
+          "compare": "Baseline policy vs frequency/session-aware retention under the same request trace.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P2-020",
+            "P2-021"
+          ],
+          "parallel_preparation": [
+            "classify real cache reuse patterns",
+            "prepare controlled cache pressure"
+          ],
+          "method": [
+            "same working set and memory budget",
+            "measure hit, reload and eviction behavior"
+          ],
+          "metrics": [
+            "reuse hit rate",
+            "eviction/reload bytes",
+            "prefill stalls",
+            "TTFT",
+            "task goodput"
+          ],
+          "stop_if": [
+            "no measured pressure",
+            "policy bookkeeping exceeds savings"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P2-027",
+          "title": "KV eviction externality and watermark admission",
+          "hypothesis": "Charging measured recompute externalities and using calibrated high/low watermarks reduces cache thrash while preserving progress.",
+          "compare": "Baseline admission/retention vs calibrated watermark and eviction-aware policy.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P2-020",
+            "P0-005"
+          ],
+          "method": [
+            "trace evictor and victim block IDs",
+            "measure subsequent reuse and recompute",
+            "estimate attributable eviction tax with uncertainty",
+            "derive watermarks from allocator/headroom telemetry",
+            "test bursty long-context arrivals and recovery"
+          ],
+          "metrics": [
+            "KV preemptions",
+            "evicted reusable bytes",
+            "recomputed tokens/time",
+            "eviction tax",
+            "tasks/hour",
+            "p95/p99"
+          ],
+          "stop_if": [
+            "attribution is not reproducible",
+            "admission causes starvation or lowers goodput"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P2-028",
+          "title": "Semantic context compaction and resume fidelity",
+          "hypothesis": "Structured compaction of stale tool/log context reduces repeated prefill while retaining enough state for correct continuation.",
+          "compare": "Uncompacted sessions vs checkpointed/compacted sessions with immutable raw artifacts.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-003",
+            "P0-005"
+          ],
+          "method": [
+            "preserve raw logs and artifact hashes",
+            "compress repeated terminal output into structured summaries",
+            "resume sampled sessions from compacted checkpoints",
+            "verify constraints, code state, tool state and final task output"
+          ],
+          "metrics": [
+            "input tokens avoided",
+            "prefill time",
+            "resume correctness",
+            "missing-fact rate",
+            "task goodput",
+            "KV released"
+          ],
+          "stop_if": [
+            "lost constraints/tool state",
+            "resume quality regresses",
+            "CPU overhead erases savings"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P2-029",
+          "title": "Evidence freshness and prediction calibration",
+          "hypothesis": "Version-aware evidence invalidation and prediction calibration prevent stale compatibility claims from misleading candidate selection.",
+          "compare": "Current manual evidence status vs stack-distance/freshness model plus explicit compatibility invalidation.",
+          "gpu_lease": "none",
+          "prerequisites": [
+            "P0-005"
+          ],
+          "method": [
+            "record manifest dependencies and relevant change events",
+            "replay synthetic version-change cases",
+            "compare predicted candidate gains/interactions with measured outcomes",
+            "evaluate ranking and prediction-interval coverage"
+          ],
+          "metrics": [
+            "stale evidence detection precision",
+            "rank correlation",
+            "absolute prediction error",
+            "interval coverage",
+            "retest routing accuracy"
+          ],
+          "stop_if": [
+            "critical dependency change fails to invalidate evidence",
+            "confidence is overstated"
+          ],
+          "status": "PREPARE_OFFLINE"
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "priority": "P3",
+      "purpose": "Improve swarm-level intelligence coordination and verified work",
+      "experiments": [
+        {
+          "id": "P3-030",
+          "title": "ARG admission, priority and fairness",
+          "hypothesis": "Marginal-value scheduling increases verified completions without starving lower-priority work.",
+          "compare": "Fixed reservations/FCFS vs ARG policy with the same task graph and trace.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-004"
+          ],
+          "parallel_preparation": [
+            "prepare deterministic task arrivals",
+            "define task classes and fairness metrics",
+            "build policy simulator"
+          ],
+          "method": [
+            "simulate first",
+            "then replay against one endpoint",
+            "stress burst and priority inversion"
+          ],
+          "metrics": [
+            "verified tasks/hour",
+            "accepted patches/hour",
+            "starvation",
+            "queue age",
+            "GPU utilization",
+            "quality"
+          ],
+          "stop_if": [
+            "starvation exceeds gate",
+            "priority gaming",
+            "quality or throughput loss"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P3-031",
+          "title": "Staged context compaction and checkpoint/resume",
+          "hypothesis": "Selective compaction and resumable sessions preserve task state while reducing KV and prompt pressure.",
+          "compare": "No compaction vs bounded staged compaction for selected idle/low-value sessions.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P3-030"
+          ],
+          "parallel_preparation": [
+            "prepare checkpoint schema",
+            "build state reconstruction tests",
+            "prepare critical tool transaction cases"
+          ],
+          "method": [
+            "compact only selected sessions",
+            "release old state",
+            "resume and verify task continuity"
+          ],
+          "metrics": [
+            "tokens removed",
+            "resume correctness",
+            "KV released",
+            "re-prefill cost",
+            "tasks/hour"
+          ],
+          "stop_if": [
+            "lost constraint/tool state",
+            "recovery failure",
+            "compaction wave"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P3-032",
+          "title": "Tool Execution Broker contention and idempotency",
+          "hypothesis": "Leased/idempotent tool execution reduces duplicate side effects and agent conflicts.",
+          "compare": "Uncoordinated simulated calls vs broker-mediated calls.",
+          "gpu_lease": "none",
+          "prerequisites": [],
+          "parallel_preparation": [
+            "create concurrent shared-file/tool scenarios",
+            "define idempotency keys and lock scope"
+          ],
+          "method": [
+            "CPU-only concurrency and crash-retry tests",
+            "verify exactly-once effect or safe dedup semantics"
+          ],
+          "metrics": [
+            "duplicate action rate",
+            "conflict rate",
+            "retry recovery",
+            "completion time"
+          ],
+          "stop_if": [
+            "unsafe duplicate side effect",
+            "deadlock",
+            "lost operation"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P3-033",
+          "title": "Shared task/artifact graph and evidence navigation",
+          "hypothesis": "Shared, provenance-linked knowledge reduces duplicated research and repeated prompt work.",
+          "compare": "Independent agent notes vs shared artifact graph with claims and task links.",
+          "gpu_lease": "none",
+          "prerequisites": [],
+          "parallel_preparation": [
+            "prepare duplicate research tasks",
+            "build content-hash artifact index",
+            "prepare source provenance checks"
+          ],
+          "method": [
+            "run multi-worker task discovery",
+            "measure duplicate effort and retrieval precision"
+          ],
+          "metrics": [
+            "duplicate tasks",
+            "time to find prior result",
+            "artifact reuse",
+            "source recall"
+          ],
+          "stop_if": [
+            "provenance broken",
+            "stale decision reused as current",
+            "conflicting writes"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P3-034",
+          "title": "Integrated multi-agent mixed workload",
+          "hypothesis": "The combined scheduler, tools and shared knowledge increase accepted tasks/hour over the baseline swarm.",
+          "compare": "Current orchestration vs integrated candidate on identical task arrival trace.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P3-030",
+            "P3-031",
+            "P3-032",
+            "P3-033"
+          ],
+          "parallel_preparation": [
+            "capture real agent task trace",
+            "version evaluator",
+            "prepare controlled tool environment"
+          ],
+          "method": [
+            "replay many sessions concurrently through one endpoint",
+            "verify final task artifacts independently"
+          ],
+          "metrics": [
+            "verified tasks/hour",
+            "accepted patches/hour",
+            "useful tokens/task",
+            "duplicate work",
+            "tool errors",
+            "fairness",
+            "p95/p99"
+          ],
+          "stop_if": [
+            "quality regression",
+            "unsafe tool side effects",
+            "starvation or reliability gate fails"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P3-035",
+          "title": "Blocker-aware SRPT and priority aging",
+          "hypothesis": "A gateway-level scheduler increases verified completion rate by prioritizing near-complete and high-fanout blockers without starving long work.",
+          "compare": "FCFS/fixed priority vs shortest-remaining-work plus bounded blocker boost, aging and per-class fairness.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-004",
+            "P0-006"
+          ],
+          "method": [
+            "estimate remaining verified service time by task class",
+            "compute verified downstream blocker count",
+            "apply aging, quotas and fairness floor",
+            "simulate first then replay through shared endpoint"
+          ],
+          "metrics": [
+            "verified tasks/hour",
+            "accepted patches/hour",
+            "mean/p99 wait",
+            "starvation",
+            "blocker fan-out resolution time"
+          ],
+          "stop_if": [
+            "starvation/fairness gate fails",
+            "priority can be gamed",
+            "task goodput regresses"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P3-036",
+          "title": "Reasoning-effort elasticity and constrained per-step routing",
+          "hypothesis": "Task-specific reasoning budgets reduce unnecessary decode cost while preserving pass rate on harder tasks.",
+          "compare": "Fixed reasoning effort vs per-step profiles with safe bounded escalation.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-003",
+            "P0-005"
+          ],
+          "method": [
+            "verify accepted reasoning values for exact model/encoder/engine",
+            "stratify by task type and difficulty",
+            "measure verified pass vs decode cost",
+            "fit finite-difference elasticity and constrained profile selector"
+          ],
+          "metrics": [
+            "pass rate by class",
+            "decode tokens/task",
+            "decode time/task",
+            "accepted patches/hour",
+            "escalation rate"
+          ],
+          "stop_if": [
+            "quality non-inferiority fails",
+            "parameter semantics unresolved"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P3-037",
+          "title": "MAP-Elites workload-niche archive and contextual bandit simulation",
+          "hypothesis": "Several validated configuration profiles outperform one universal Champion across different workload regimes.",
+          "compare": "Single Champion vs niche-specific archive; simulate safe contextual selection using historical/captured traces before online exploration.",
+          "gpu_lease": "conditional_tp4",
+          "prerequisites": [
+            "P1-016",
+            "P1-017",
+            "P3-036"
+          ],
+          "method": [
+            "define niche descriptors and cell quality gates",
+            "store best verified profile per niche",
+            "simulate contextual policy with logged feedback",
+            "evaluate delayed rewards and safe exploration"
+          ],
+          "metrics": [
+            "goodput by niche",
+            "Pareto coverage",
+            "regret",
+            "selection calibration",
+            "quality guardrails"
+          ],
+          "stop_if": [
+            "bandit chooses unvalidated action",
+            "niche policy overfits sparse data"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P3-038",
+          "title": "Graceful checkpoint-drain and TP4 runtime restart",
+          "hypothesis": "Workflow state can survive a cold engine restart with bounded replay and without false request failures.",
+          "compare": "Abrupt termination vs admission drain, durable workflow checkpoint, restart, warmup and resume.",
+          "gpu_lease": "tp4",
+          "prerequisites": [
+            "P0-003",
+            "P0-005"
+          ],
+          "method": [
+            "stop new admissions and queue work",
+            "complete active requests or checkpoint safe workflow boundaries",
+            "persist idempotent tool state and artifact references",
+            "restart immutable candidate and warmup",
+            "resume and verify tasks"
+          ],
+          "metrics": [
+            "interrupted requests",
+            "replayed tokens",
+            "lost/recovered tasks",
+            "drain time",
+            "resume correctness",
+            "rollback time"
+          ],
+          "stop_if": [
+            "unsafe side effect duplication",
+            "task state cannot be restored",
+            "rollback fails"
+          ],
+          "status": "PREPARE_OFFLINE"
+        },
+        {
+          "id": "P3-039",
+          "title": "Causal bisection and change-point attribution",
+          "hypothesis": "A measured system shift can be traced to specific changes instead of attributing the entire delta to a bundle of simultaneous edits.",
+          "compare": "Change-point alert plus controlled leave-one-out/ablation replay vs before/after correlation only.",
+          "gpu_lease": "conditional_tp4",
+          "prerequisites": [
+            "P0-005",
+            "P1-016"
+          ],
+          "method": [
+            "record every config/code/prompt/tool change event",
+            "detect candidate change points",
+            "reconstruct before/after manifests",
+            "ablate recent changes individually and in compatible groups",
+            "report main and interaction effects with uncertainty"
+          ],
+          "metrics": [
+            "change detection delay",
+            "attribution accuracy on injected known changes",
+            "replay cost",
+            "unresolved confounding"
+          ],
+          "stop_if": [
+            "baseline cannot be reconstructed",
+            "multiple simultaneous changes remain untested"
+          ],
+          "status": "PREPARE_OFFLINE"
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "priority": "P4",
+      "purpose": "Future scale-out capabilities gated by topology",
+      "experiments": [
+        {
+          "id": "P4-040",
+          "title": "llm-d or Dynamo routing",
+          "hypothesis": "A router may improve locality/failover only when multiple full model replicas or workers exist.",
+          "compare": "Single endpoint baseline vs router across multiple full replicas.",
+          "gpu_lease": "conditional_multi_replica",
+          "prerequisites": [
+            "P0-004"
+          ],
+          "gate": "Do not schedule on the initial single-TP4-replica node. Revisit only when at least two valid replicas or a documented routing need exist.",
+          "metrics": [
+            "aggregate goodput",
+            "routing overhead",
+            "locality/cache hits",
+            "failure recovery"
+          ],
+          "stop_if": [
+            "only one replica",
+            "router adds a competing admission authority"
+          ],
+          "status": "DEFERRED"
+        },
+        {
+          "id": "P4-041",
+          "title": "Connex mobility and multi-node recovery",
+          "hypothesis": "Session/endpoint mobility may improve availability after a multi-node deployment exists.",
+          "compare": "Multi-node failover/recovery vs static endpoint behavior.",
+          "gpu_lease": "conditional_multi_node",
+          "prerequisites": [],
+          "gate": "Do not schedule for initial single-node TP4. Revisit only when mobility/failover is a requirement.",
+          "metrics": [
+            "recovery time",
+            "lost/re-prefilled KV",
+            "successful workflows",
+            "failure blast radius"
+          ],
+          "stop_if": [
+            "single-node-only topology",
+            "migration loses task state"
+          ],
+          "status": "DEFERRED"
+        },
+        {
+          "id": "P4-042",
+          "title": "SparseEngine replacement evaluation",
+          "hypothesis": "A replacement engine could improve goodput only if exact model/backend and MI300X compatibility are established.",
+          "compare": "Current vLLM baseline vs fully ported and validated engine.",
+          "gpu_lease": "conditional_tp4",
+          "prerequisites": [
+            "P0-002"
+          ],
+          "gate": "Require a reproducible gfx942 + 1214 startup/quality smoke and an integration plan before consuming TP4 time.",
+          "metrics": [
+            "correctness",
+            "prefill/decode",
+            "task goodput",
+            "memory",
+            "operational complexity"
+          ],
+          "stop_if": [
+            "no exact device/model support",
+            "engine migration effort exceeds evidence"
+          ],
+          "status": "DEFERRED"
+        },
+        {
+          "id": "P4-043",
+          "title": "Re-evaluate direct cross-agent KV sharing only with a new mechanism",
+          "hypothesis": "A materially different implementation may satisfy shared-context requirements without repeating the ROMY result.",
+          "compare": "Native APC baseline vs new mechanism on exact same compatible token prefixes and real agent traces.",
+          "gpu_lease": "conditional_tp4",
+          "prerequisites": [
+            "P2-020",
+            "P2-024"
+          ],
+          "gate": "Do not rerun the rejected Apohara ROMY design as-is. Reopen only with a new source, data path and falsifiable improvement over native APC.",
+          "metrics": [
+            "aggregate throughput",
+            "TTFT",
+            "prefill avoided",
+            "cache correctness",
+            "task quality"
+          ],
+          "stop_if": [
+            "semantically similar but token-incompatible contexts",
+            "same mechanism as rejected ROMY",
+            "loss vs native APC"
+          ],
+          "status": "DEFERRED"
+        }
+      ]
+    }
+  ]
+}

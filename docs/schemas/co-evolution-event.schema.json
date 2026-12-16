@@ -1,0 +1,411 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://super.local/schemas/co-evolution-event.schema.json",
+  "title": "SUPER Co-Evolution Event",
+  "description": "Append-only provenance event connecting agent, task, request, experiment, run, configuration and resource observations.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "timestamp",
+    "actor_id",
+    "source",
+    "state",
+    "provenance"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "AGENT_STATE",
+        "TASK_STATE",
+        "REQUEST_ARRIVED",
+        "REQUEST_COMPLETED",
+        "TOOL_STARTED",
+        "TOOL_COMPLETED",
+        "DAG_EDGE",
+        "RESOURCE_SAMPLE",
+        "KV_EVICTION",
+        "KV_REUSE",
+        "EXPERIMENT_STATE",
+        "RUN_STATE",
+        "CONFIG_CHANGE",
+        "CHECKPOINT",
+        "REVIEW",
+        "DECISION",
+        "BLOCKER",
+        "COLLABORATION_REQUEST"
+      ]
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "monotonic_ns": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "actor_id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "agent",
+        "gateway",
+        "engine",
+        "tool_broker",
+        "sandbox",
+        "benchmark_runner",
+        "watchdog",
+        "supervisor",
+        "verifier",
+        "observer"
+      ]
+    },
+    "state": {
+      "type": "object",
+      "properties": {
+        "prior": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "current": {
+          "type": "string"
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "agent_id"
+      ],
+      "properties": {
+        "agent_id": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parent_task_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "request_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "trace_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "experiment_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "run_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "block_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "config_profile": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runtime_manifest_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "code_commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "timing": {
+      "type": "object",
+      "properties": {
+        "arrival_ns": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "queue_start_ns": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "service_start_ns": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "first_token_ns": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "end_ns": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "tokens": {
+      "type": "object",
+      "properties": {
+        "prompt": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "cached_prompt": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "output": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "reasoning": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "replayed": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "gpu_time_ms_estimate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "hbm_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "kv_blocks": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "host_ram_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "host_bandwidth_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "cpu_time_ms": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "resource_attribution_method": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "dag": {
+      "type": "object",
+      "properties": {
+        "span_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parent_span_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dependency_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "critical_path_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "cache": {
+      "type": "object",
+      "properties": {
+        "cache_block_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "victim_session_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evictor_request_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "eviction_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "recompute_tokens": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "experiment_phase": {
+      "type": "string",
+      "enum": [
+        "WARMUP",
+        "WASHOUT",
+        "MEASURED",
+        "DRAIN",
+        "INVALIDATED",
+        "NOT_APPLICABLE"
+      ]
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "artifact_id",
+          "content_hash"
+        ],
+        "properties": {
+          "artifact_id": {
+            "type": "string"
+          },
+          "content_hash": {
+            "type": "string"
+          },
+          "uri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "integer",
+          "string",
+          "boolean",
+          "null"
+        ]
+      }
+    }
+  }
+}
