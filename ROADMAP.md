@@ -33,7 +33,7 @@
 | Shared Context Efficiency Layer | Combine exact prefix reuse, application context compiler, durable retrieval and compatible KV tiering | Preserve the function independently of any one rejected tool | Candidate |
 | Quality + workflow verifier | Measure accepted patches and verified workflows, not token volume alone | Prevent throughput optimizations from degrading intelligence | Candidate |
 
-**Hardware window queue:** `docs/research/MI300X_EXPERIMENT_CATALOG.json` contains 26 prioritized experiments with hypotheses, dependencies, GPU requirements, metrics and stop rules. All entries begin as `PREPARE_OFFLINE` or topology-gated `DEFERRED`; none represents an executed benchmark.
+**Hardware window queue:** `docs/research/MI300X_EXPERIMENT_CATALOG.json` contains 38 prioritized experiments with hypotheses, dependencies, GPU requirements, metrics and stop rules. All entries begin as `PREPARE_OFFLINE` or topology-gated `DEFERRED`; none represents an executed benchmark.
 
 | Continuous Co-Evolution Control | DAG attribution, causal telemetry, adaptive scheduling, niche archive and safe restarts | Keep the swarm productive while measuring cause and effect | Candidate |
 | Open Book / live agent directory | Queryable real-time goals, tasks, blockers, resource demand and artifacts | Shared awareness and agent-to-agent collaboration | Candidate |
