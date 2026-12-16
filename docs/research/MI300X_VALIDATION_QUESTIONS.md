@@ -70,10 +70,10 @@ Always distinguish per-GPU, per-replica and whole-system numbers, and measured f
 38. Which gfx942 fixes from #40351 are merged into main, especially int64 paged-store offsets and long-duration radix-cache correctness?
 
 ### I. Failure reports and project history
-22. Which open issues/PRs are blockers for MI300X gfx942, DeepSeek V4.1, DSpark, AITER and FlashInfer?
-23. Which apparently successful configurations fail at long context, first prefix hit, graph capture, high concurrency, worker restart or host-memory pressure?
-24. Which related DeepSeek V4 ROCm correctness bugs are confirmed fixed in current mainline, and which are only fork-local workarounds?
-39. What benchmark setup has been misleading (synthetic acceptance, prompt distribution, per-GPU normalization, warmup, cache hit assumptions)?
+39. Which open issues/PRs block MI300X gfx942, DeepSeek V4.1, DSpark, AITER or FlashInfer?
+40. Which apparently successful configurations fail at long context, prefix hits, graph capture, high concurrency, restarts or host-memory pressure?
+41. Which related DeepSeek V4 ROCm correctness bugs are fixed in current mainline versus fork-only patches?
+42. Which benchmark setups are misleading (synthetic acceptance, prompt mix, per-GPU normalization, warmup or assumed cache hits)?
 
 ## Suggested X search queries
 
