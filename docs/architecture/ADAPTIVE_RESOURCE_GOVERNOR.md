@@ -39,7 +39,7 @@ These values are estimates and must be updated from task outcomes; they are not 
 
 1. Reserve a minimum viable budget for admitted runnable tasks.
 2. Allocate additional KV and compute from a shared burst pool.
-3. Rank incremental requests by expected marginal progress per incremental resource cost, adjusted for urgency and downstream dependency impact.
+3. Rank incremental requests by expected marginal progress per incremental resource cost, adjusted for urgency, downstream dependency impact and queue age. Optimize aggregate completed work; latency is a guardrail, not the primary objective.
 4. Apply weighted fairness and aging so low-priority work cannot wait forever.
 5. Keep per-project or per-class minimum service where needed; cap monopolization by any one task.
 6. Admit work only when it can make progress within the latency and memory budget; otherwise queue it as a resumable session.
@@ -79,6 +79,21 @@ Thresholds must be learned from the hardware benchmark; do not invent percentage
 
 Do not claim that summarization directly frees HBM until the old KV blocks are actually released. Do not claim eviction preserves exact continuation without recompute.
 
+## Workload-aware KV tier placement
+
+Do not hardcode one policy for all cache blocks.
+
+- Shared reusable prefixes (system prompts, tool schemas, common codebase context): test reuse-frequency/LFU retention.
+- Session-local growing context: use session identity, active/idle state and explicit session-completion signals; recency alone can retain dead sessions.
+- Tier placement under active prefill: test a BraidKV-style load-deadline policy. Keep a block in HBM only when a lower-tier fetch cannot finish before the consuming layer needs it.
+- Chat-like recency-heavy sessions may prefer LRU; agent/document traces may prefer frequency. Classify by measured workload, not agent labels alone.
+- Keep SSD for cold/inactive states and checkpoints; do not assume SSD-resident KV improves live decode throughput.
+- Prefetch only when measured overlap hides transfer cost. Simulator evidence found blanket prefetch bandwidth was not justified.
+
+The tiering literature's large concurrent-session gains are capacity effects, not automatic throughput gains. At batch-one decode, placement can leave throughput nearly unchanged while changing TTFT and migration traffic. Measure aggregate goodput at target concurrency before promoting tiering.
+
+Relevant research: [Where Should the KV Cache Live?](https://arxiv.org/abs/2609.16215), [BraidKV](https://arxiv.org/abs/2612.16196). BraidKV is a research candidate only; code and exact MI300X/1214 compatibility are not established.
+
 ## Avoid synchronized compression waves
 
 - Select a small batch of sessions per control interval.
@@ -96,6 +111,8 @@ Keep knowledge sharing permissive: agents may read shared evidence, request help
 Use task ownership and specialization rather than equal token budgets. Allow dynamic peer assistance when it has positive expected value, but avoid duplicated parallel work through task claims, artifact references and dependency tracking. Retain independent review capacity for high-risk changes.
 
 ## Required metrics
+
+Aggregate goodput is the optimization target: verified tasks/hour and accepted patches/hour on a fixed swarm trace. Aggregate output/decode and prefill tok/s are supporting serving metrics; single-stream latency is secondary.
 
 - accepted tasks / verified patches per GPU-hour;
 - completion rate and recovery rate;
