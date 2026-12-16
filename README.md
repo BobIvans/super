@@ -12,4 +12,11 @@ A hardware-aware inference and agent-swarm infrastructure project targeting one 
 - [Architecture landscape research skill](.agents/skills/architecture-landscape-research/SKILL.md) — mandatory tool/compatibility discovery procedure.
 - [Agent-driven optimization](docs/architecture/AGENT_DRIVEN_OPTIMIZATION.md) — post-bring-up experiment swarm, GPU leases and promotion gates.
 
+- [Swarm Operating System](docs/architecture/SWARM_OPERATING_SYSTEM.md) — universal agent roles, parallel workstreams, shared intelligence graph and capability-first design.
+- [Experimental Window Runbook](docs/architecture/EXPERIMENTAL_WINDOW_RUNBOOK.md) — single-window hardware-on sequence and prioritized candidate test queue.
+- [SUPER Goodput Optimization skill](.agents/skills/super-goodput-optimization/SKILL.md) — mandatory universal agent objective and optimization loop.
+- [Repository Archaeology skill](.agents/skills/repository-archaeology/SKILL.md) — inspect old docs, backlogs, tests, failed/abandoned work and Git history.
+- [Controlled GPU Experiments skill](.agents/skills/controlled-gpu-experiments/SKILL.md) — registry, exclusive lease and reproducible runner protocol.
+- [Experiment/lease/result schemas](docs/schemas/) — machine-readable contracts for future implementation.
+
 Architecture is provisional. No candidate becomes selected without compatibility evidence and a reproducible test on the target hardware/model combination.
