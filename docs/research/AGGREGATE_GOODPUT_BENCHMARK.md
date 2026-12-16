@@ -73,3 +73,21 @@ Use captured real agent traces where possible. Record prompt/output distribution
 - vLLM native OffloadingConnector vs LMCache CPU/FS KV offload and workload-aware placement.
 - Copium/tool-output compression vs uncompressed prompts, with task-quality and CPU-overhead gates.
 - ARG admission, compaction and fairness; agent-led patch/benchmark/review loop.
+
+
+## Continuous swarm measurement and causal accounting
+
+Every benchmark request and workflow must be linked to agent_id, task_id, trace_id, request_id, experiment_id, run_id, config_profile and runtime_manifest_id. Preserve raw values, adjusted descriptive estimates and causal treatment effects separately.
+
+Add workflow DAG spans and dependency edges. Attribute queue, model, tool, sandbox and review durations on the actual critical path; parallel branches must not be summed as serial time. Track downstream blocker fan-out and KV eviction events with victim IDs and subsequent recomputation.
+
+For live co-evolution, retain all agent traffic and report:
+- aggregate output tok/s and new/uncached prefill tok/s;
+- verified workflows/tasks and accepted patches per hour;
+- resource pressure and estimated per-agent resource shares;
+- queue/wait, p95/p99, starvation and fairness by task class;
+- KV evictions, preemptions, recompute tokens and cache reuse.
+
+For causal comparisons, predeclare block assignment, warmup/washout, load/context strata, covariates and stopping method. Use only justified pre-treatment covariates for CUPED; report post-treatment queue/batch/KV metrics as mechanisms rather than automatically regressing them away. Requests within one shared batch/agent workflow are correlated: use block-level or cluster-aware uncertainty, not raw request count as independent N.
+
+The accepted test patterns and statistical assumptions are defined in [Continuous Co-Evolution Control](../architecture/CONTINUOUS_COEVOLUTION_CONTROL.md).
