@@ -169,3 +169,18 @@ During a reserved hardware window, the owner may set a high optimization budget.
 The runner still executes one isolated GPU test at a time. Many agent requests inside a single workload trace can execute concurrently through one vLLM endpoint to measure real aggregate swarm goodput. This distinction allows high swarm concurrency without making isolated A/B results uninterpretable.
 
 See [Swarm Operating System](SWARM_OPERATING_SYSTEM.md), [Experimental Window Runbook](EXPERIMENTAL_WINDOW_RUNBOOK.md) and [Controlled GPU Experiments skill](../../.agents/skills/controlled-gpu-experiments/SKILL.md).
+
+## Co-evolution scheduling refinements
+
+ARG should optimize the live swarm rather than blindly pausing all agents whenever an experiment is running. It should use the shared Open Book to inspect task DAGs, blocker dependencies, queue age, predicted remaining verified work, resource demand and task quality requirements.
+
+Candidate scheduler policies combine:
+- estimated remaining verified service time (SRPT-style signal);
+- bounded boost for tasks blocking many dependent workflows;
+- monotonic priority aging and per-class minimum service;
+- verified metadata and anti-gaming quotas;
+- KV reservations with calibrated high/low watermarks and hysteresis.
+
+Do not hardcode a universal KV occupancy watermark. Derive thresholds from actual allocator headroom, fragmentation, model context/output reservations and graph/workspace memory on the pinned deployment.
+
+ARG should maintain request/task-level raw observations and separate estimated resource attribution from causal performance effects. Read [Continuous Co-Evolution Control](CONTINUOUS_COEVOLUTION_CONTROL.md) before implementing these policies.
