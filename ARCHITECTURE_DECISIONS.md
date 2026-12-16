@@ -349,7 +349,7 @@ Add a controlled optimization swarm after the first stable server launch:
 
 This is not “one GPU per agent”. Four MI300X are the shared TP4 inference resource. Research and code preparation can run in parallel on CPU/control-plane resources; GPU tests must be serialized or intentionally run as a contention workload. No agent may silently rewrite the live serving build.
 
-Full plan: [docs/architecture/AGENT_DRIVEN_OPTIMIZATION.md](docs/architecture/AGENT_DRIVEN_OPTIMIZATION.md). Reusable discovery procedure: [.agents/skills/architecture-landscape-research/SKILL.md](../.agents/skills/architecture-landscape-research/SKILL.md).
+Full plan: [docs/architecture/AGENT_DRIVEN_OPTIMIZATION.md](docs/architecture/AGENT_DRIVEN_OPTIMIZATION.md). Reusable discovery procedure: [.agents/skills/architecture-landscape-research/SKILL.md](../../.agents/skills/architecture-landscape-research/SKILL.md).
 
 ### Roadmap status changes from Block 3
 
