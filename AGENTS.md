@@ -182,3 +182,22 @@ Maintain a niche archive of validated configuration profiles where workload regi
 A drain/restart must checkpoint workflow/tool state and record replay costs. Do not claim exact live KV continuity or "zero loss" unless the pinned engine implements and validates it. Keep raw logs and evidence immutable when compacting agent context.
 
 Evidence is version-scoped. Critical model/runtime/kernel/layout/connector changes may invalidate compatibility evidence; mark it stale/retest-eligible without deleting historical results. Change-point detection locates shifts but does not prove causation; attribute changes with controlled ablations/bisection where possible.
+
+## 11. Cross-repository voice, PC, Web3 and commerce work
+
+For voice-driven or cross-repository tasks, also read:
+- \`docs/strategy/KRYPTON_VOICE_DRIVEN_CREATOR_GROWTH_AND_COMMERCE_RU.md\`.
+
+Ownership is strict:
+- Miniature Inference is the only global Goal/Task DAG, permission, budget, routing, integration and STOP authority.
+- SUPER runs delegated inference/research/build/quality workers and the exclusive TP4 experiment system.
+- Studious Pancake owns canonical RepoIntel and its Web3/market-intelligence domain.
+- A SUPER worker may not create a second global scheduler, memory ledger, signing authority or integration writer.
+
+Every cross-repository task must have an upstream task_id, repo/branch scope, allowed paths, capabilities, data class, resource budget, expected artifacts, acceptance tests and return TaskReceipt. If no valid upstream contract exists, prepare a proposal or ask for delegation; do not dispatch or mutate another repository.
+
+Voice and PC commands are typed intents, not arbitrary shell commands. Use the local allowlisted PC adapter. No hidden capture, cookie/session extraction, keylogging, credential collection or unrestricted PowerShell. Critical operations require an independent trusted UI confirmation; voice recognition alone is not authorization.
+
+Web3 defaults to read-only observation and transaction analysis. No seed phrases/private keys in model context or repository, no agent signing, custody, lending, exchange or mainnet transactions. Commerce workers may research and draft normal-goods workflows, but cannot take custody of customer funds or activate payments/ads. Clothing dropshipping requires verified suppliers, SKU provenance, returns, carrier evidence and PSP safeguards. Controlled/recreational drugs and prescription-medicine dropshipping are denied; any OTC pharmacy integration requires a licensed pharmacy partner and separate market/platform approval.
+
+No GPU launch, paid provider use, public post, ad spend, order acceptance or financial action is authorized by this guide or by a PR merge.
