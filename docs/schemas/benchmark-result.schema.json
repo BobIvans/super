@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://super.local/schemas/benchmark-result.schema.json",
+  "title": "SUPER Benchmark Result",
+  "description": "One immutable benchmark run result. Measurements are scoped to a model, runtime, hardware set and workload trace.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id", "experiment_id", "lease_id", "fencing_token",
+    "result_status", "environment", "workload", "measurements",
+    "quality", "artifacts", "started_at", "finished_at"
+  ],
+  "properties": {
+    "run_id": { "type": "string" },
+    "experiment_id": { "type": "string" },
+    "lease_id": { "type": "string" },
+    "fencing_token": { "type": "integer", "minimum": 1 },
+    "result_status": { "type": "string", "enum": ["measured", "smoke_tested", "failed", "aborted", "invalidated"] },
+    "environment": {
+      "type": "object",
+      "required": ["host_id", "device_uuids", "model_revision", "runtime_manifest_id"],
+      "properties": {
+        "host_id": { "type": "string" },
+        "device_uuids": { "type": "array", "items": { "type": "string" }, "minItems": 4 },
+        "model_revision": { "type": "string" },
+        "runtime_manifest_id": { "type": "string" },
+        "container_digest": { "type": ["string", "null"] },
+        "rocm_version": { "type": ["string", "null"] },
+        "driver_version": { "type": ["string", "null"] },
+        "engine_version": { "type": ["string", "null"] },
+        "host_fingerprint_artifact_id": { "type": ["string", "null"] }
+      }
+    },
+    "workload": {
+      "type": "object",
+      "required": ["trace_id", "trace_hash", "concurrency", "synthetic"],
+      "properties": {
+        "trace_id": { "type": "string" },
+        "trace_hash": { "type": "string" },
+        "concurrency": { "type": "integer", "minimum": 1 },
+        "synthetic": { "type": "boolean" },
+        "request_count": { "type": ["integer", "null"], "minimum": 0 },
+        "input_tokens": { "type": ["integer", "null"], "minimum": 0 },
+        "output_tokens": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "measurements": {
+      "type": "object",
+      "properties": {
+        "ttft_ms_p50": { "type": ["number", "null"], "minimum": 0 },
+        "ttft_ms_p95": { "type": ["number", "null"], "minimum": 0 },
+        "ttft_ms_p99": { "type": ["number", "null"], "minimum": 0 },
+        "tpot_ms_p50": { "type": ["number", "null"], "minimum": 0 },
+        "tpot_ms_p95": { "type": ["number", "null"], "minimum": 0 },
+        "tpot_ms_p99": { "type": ["number", "null"], "minimum": 0 },
+        "prefill_tokens_per_second": { "type": ["number", "null"], "minimum": 0 },
+        "decode_tokens_per_second": { "type": ["number", "null"], "minimum": 0 },
+        "aggregate_output_tokens_per_second": { "type": ["number", "null"], "minimum": 0 },
+        "successful_requests_per_second": { "type": ["number", "null"], "minimum": 0 },
+        "verified_tasks_per_hour": { "type": ["number", "null"], "minimum": 0 },
+        "accepted_patches_per_hour": { "type": ["number", "null"], "minimum": 0 },
+        "success_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "error_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "retry_rate": { "type": ["number", "null"], "minimum": 0 },
+        "starvation_seconds_max": { "type": ["number", "null"], "minimum": 0 },
+        "hbm_used_gib_peak": { "type": ["number", "null"], "minimum": 0 },
+        "host_ram_used_gib_peak": { "type": ["number", "null"], "minimum": 0 },
+        "host_bandwidth_gib_per_second": { "type": ["number", "null"], "minimum": 0 },
+        "gpu_utilization_mean": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "gpu_power_watts_mean": { "type": ["number", "null"], "minimum": 0 }
+      }
+    },
+    "quality": {
+      "type": "object",
+      "required": ["suite_id", "passed", "failed"],
+      "properties": {
+        "suite_id": { "type": "string" },
+        "passed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "acceptance_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "notes_artifact_id": { "type": ["string", "null"] }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["artifact_id", "content_hash", "kind"],
+        "properties": {
+          "artifact_id": { "type": "string" },
+          "content_hash": { "type": "string" },
+          "kind": { "type": "string" },
+          "uri": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "baseline_run_id": { "type": ["string", "null"] },
+    "analysis_artifact_id": { "type": ["string", "null"] },
+    "started_at": { "type": "string", "format": "date-time" },
+    "finished_at": { "type": "string", "format": "date-time" }
+  }
+}
