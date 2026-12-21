@@ -22,3 +22,5 @@ A hardware-aware inference and agent-swarm infrastructure project targeting one 
 - [Experiment/lease/result schemas](docs/schemas/) — machine-readable contracts for future implementation, including co-evolution telemetry events.
 
 Architecture is provisional. No candidate becomes selected without compatibility evidence and a reproducible test on the target hardware/model combination.
+
+- [Krypton voice-driven Creator, Growth and secure Commerce guide (RU)](docs/strategy/KRYPTON_VOICE_DRIVEN_CREATOR_GROWTH_AND_COMMERCE_RU.md) — voice/PC control across all three repositories, RU/EN music and content workflows, rights-aware TikTok/YouTube/Instagram ads, clothing dropshipping safeguards and read-only Web3 security boundaries.
