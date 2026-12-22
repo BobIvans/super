@@ -1,0 +1,98 @@
+from __future__ import annotations
+import unittest
+
+from super_capabilities.capacity import (
+    CapacityError, CapacityProfile, EffectClass, WorkItem,
+    homogeneous_target_capacity, plan_capacity,
+)
+
+
+class CapacityPlannerTests(unittest.TestCase):
+    def profile(self, **overrides):
+        values = dict(cpu_millicores=8000, ram_total_mb=16_384, ram_reserved_mb=2_048,
+                      gpu_units=4, max_concurrency=16, budget_usd_micros=0)
+        values.update(overrides)
+        return CapacityProfile(**values)
+
+    def test_simulates_one_thousand_read_only_tasks_without_dispatch(self):
+        items = [WorkItem(f"task-{i}", "RESEARCH", 10_000, 100, 128, 0) for i in range(1000)]
+        result = plan_capacity(items, self.profile(), window_ms=3_600_000)
+        self.assertEqual(result.requested_items, 1000)
+        self.assertEqual(result.admitted_items, 1000)
+        self.assertTrue(result.feasible_within_window)
+        self.assertTrue(result.simulation_only)
+        self.assertFalse(result.dispatch_enabled)
+        self.assertEqual(result.scheduler_owner, "MINIATURE_INFERENCE")
+        self.assertLessEqual(result.max_observed_concurrency, 16)
+
+    def test_four_gpu_profile_is_a_capacity_input_not_a_gpu_launch(self):
+        result = homogeneous_target_capacity(
+            self.profile(), duration_ms=60_000, cpu_millicores=1000,
+            ram_mb=2048, gpu_units=1, window_ms=3_600_000
+        )
+        self.assertEqual(result["estimated_parallel_slots"], 4)
+        self.assertTrue(result["feasible"])
+
+    def test_ram_reserve_limits_admission(self):
+        profile = self.profile(cpu_millicores=4000, ram_total_mb=4096,
+                               ram_reserved_mb=3072, gpu_units=0, max_concurrency=8)
+        items = [WorkItem(f"task-{i}", "CODE", 1000, 1000, 768) for i in range(3)]
+        result = plan_capacity(items, profile)
+        self.assertLessEqual(result.max_observed_concurrency, 1)
+        self.assertTrue(result.feasible_within_window)
+
+    def test_paid_work_stays_blocked_when_budget_is_zero(self):
+        item = WorkItem("paid", "INFERENCE", 1000, estimated_cost_usd_micros=1)
+        result = plan_capacity([item], self.profile())
+        self.assertEqual(result.items[0].reason, "BUDGET_EXCEEDED")
+        self.assertEqual(result.estimated_total_cost_usd_micros, 0)
+
+    def test_publish_ads_and_web3_send_require_external_authority(self):
+        for effect in (EffectClass.PUBLISH, EffectClass.AD_SPEND,
+                       EffectClass.WALLET_SIGN, EffectClass.TRANSACTION_SEND):
+            result = plan_capacity(
+                [WorkItem(effect.value, "EFFECT", 1000, effect=effect)],
+                self.profile(budget_usd_micros=1_000_000)
+            )
+            self.assertEqual(result.items[0].status, "BLOCKED")
+            self.assertIn("EFFECT_REQUIRES_SEPARATE_AUTHORITY", result.items[0].reason)
+
+    def test_single_work_item_larger_than_ram_cpu_or_gpu_is_blocked(self):
+        cases = [
+            WorkItem("ram", "CODE", 1000, ram_mb=20_000),
+            WorkItem("cpu", "CODE", 1000, cpu_millicores=9000),
+            WorkItem("gpu", "MEDIA", 1000, gpu_units=5),
+        ]
+        for item in cases:
+            result = plan_capacity([item], self.profile())
+            self.assertEqual(result.items[0].status, "BLOCKED")
+
+    def test_duplicate_ids_and_invalid_capacity_rejected(self):
+        with self.assertRaises(CapacityError):
+            plan_capacity([WorkItem("same", "CODE", 1000), WorkItem("same", "CODE", 1000)], self.profile())
+        with self.assertRaises(CapacityError):
+            self.profile(ram_reserved_mb=20_000)
+
+    def test_repository_write_requires_approval_flag(self):
+        result = plan_capacity(
+            [WorkItem("patch", "CODE", 1000, effect=EffectClass.REPOSITORY_WRITE)],
+            self.profile()
+        )
+        self.assertTrue(result.items[0].approval_required)
+        self.assertFalse(result.dispatch_enabled)
+
+    def test_one_hour_estimate_does_not_claim_one_thousand_agents_are_running(self):
+        result = homogeneous_target_capacity(
+            self.profile(), duration_ms=120_000, cpu_millicores=1000,
+            ram_mb=2048, gpu_units=0, window_ms=3_600_000
+        )
+        self.assertEqual(result["max_items_in_window"], 16 * 30)
+        self.assertEqual(result["max_items_in_window"], 480)
+
+    def test_window_must_be_positive(self):
+        with self.assertRaises(CapacityError):
+            plan_capacity([], self.profile(), window_ms=0)
+
+
+if __name__ == "__main__":
+    unittest.main()
