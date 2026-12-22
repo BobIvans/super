@@ -5,7 +5,7 @@
   "description": "A proposed agent action, not an authorization or dispatch instruction.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["proposal_id", "created_at", "card_id", "action", "target_agent", "annotation", "custom_instruction", "output_language", "coordinator", "execution_owner", "execution_mode", "required_approvals", "pipeline", "policy"],
+  "required": ["proposal_id", "created_at", "card_id", "action", "target_agent", "annotation", "custom_instruction", "output_language", "parent_card_id", "parent_run_id", "coordinator", "execution_owner", "execution_mode", "required_approvals", "pipeline", "policy"],
   "properties": {
     "proposal_id": { "type": "string", "pattern": "^proposal_[a-f0-9]{32}$" },
     "created_at": { "type": "string", "format": "date-time" },
@@ -15,6 +15,8 @@
     "annotation": { "type": "string", "maxLength": 20000 },
     "custom_instruction": { "type": ["string", "null"], "maxLength": 4000 },
     "output_language": { "type": ["string", "null"], "maxLength": 32 },
+    "parent_card_id": { "type": ["string", "null"], "pattern": "^ctx_[a-f0-9]{32}$" },
+    "parent_run_id": { "type": ["string", "null"], "maxLength": 128 },
     "coordinator": { "const": "MINIATURE_INFERENCE" },
     "execution_owner": { "type": "string", "enum": ["SUPER_CODING_WORKER", "SUPER_MEDIA_WORKER", "MINIATURE_RESEARCH_WORKFLOW", "SUPER_CONTEXT_WORKER"] },
     "execution_mode": { "type": "string", "enum": ["CPU_SANDBOX_PROPOSAL", "LOCAL_MEDIA_PLAN_ONLY", "RESEARCH_TASK_PROPOSAL", "LOCAL_CONTEXT_PLAN_ONLY"] },
