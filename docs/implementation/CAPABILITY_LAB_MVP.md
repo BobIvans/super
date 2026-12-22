@@ -14,6 +14,7 @@ The branch now contains an initial implementation slice rather than documentatio
 | C006 | Compare two pre-exported C001 inventory snapshots by repository, commit and file SHA-256 | Implemented offline file-level comparison; not semantic diff |
 | C007 | Reconstruct a feature timeline from an explicit commit/PR/issue export | Implemented offline; source authentication and causal inference not claimed |
 | C008 | Detect exact normalized Python AST duplicates and same-name/different-body collisions | Implemented bounded, read-only heuristic; no auto-owner selection |
+| C009 | Build a bounded Python import dependency graph and detect cycles | Implemented static AST map for selected subtree; no network or execution |
 | U001 | Capture explicit text/file/folder/agent-output context into ContextCard; attach an ActionRequest and build a typed TaskProposal | Implemented as a local library contract; does not dispatch or start agents |
 
 ## Local media adapter
@@ -105,3 +106,8 @@ C007 accepts one `super.feature-history-export.v1` JSON file and returns a deter
 ### C008 — Duplicate Implementation Discovery
 
 C008 parses bounded Python source/test files and groups top-level functions, async functions and classes by normalized AST shape with the declared symbol name removed. It separately reports same-name definitions whose normalized bodies differ. This is structural evidence, not proof of semantic equivalence, dead code or intended canonical ownership. Syntax/size skips and result caps yield `NEEDS_REVIEW`; no source is changed and no owner is selected automatically.
+
+
+### C009 — Python Dependency Map
+
+C009 builds an import graph for Python files beneath an explicitly selected path, resolves only modules present in that bounded subtree, records SHA-256 per module and detects strongly connected import components. External imports are listed but never fetched or installed. Dynamic imports and runtime dependency injection may be missed; syntax/size skips, unresolved relative imports and truncation yield `NEEDS_REVIEW`.

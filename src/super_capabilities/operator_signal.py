@@ -62,7 +62,7 @@ def build_operator_signal(
     ):
         if not isinstance(value, str) or not _ID.fullmatch(value):
             raise OperatorSignalError(f"{field} must be a stable identifier")
-    if capability_id not in {"C001", "C002", "C003", "C004", "C005", "C006", "C007", "C008"}:
+    if capability_id not in {"C001", "C002", "C003", "C004", "C005", "C006", "C007", "C008", "C009"}:
         raise OperatorSignalError("unsupported capability_id")
     if status not in _STATUSES:
         raise OperatorSignalError("unsupported worker status")

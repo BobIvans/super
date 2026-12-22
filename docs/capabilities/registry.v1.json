@@ -119,6 +119,20 @@
       "notes": "Finds exact normalized AST-shape duplicates and same-name/different-body collisions in bounded Python source. Heuristic evidence only; never chooses canonical ownership."
     },
     {
+      "capability_id": "C009",
+      "version": "0.1.0",
+      "title": "Bounded Python dependency graph",
+      "implementation_status": "IMPLEMENTED_LOCAL",
+      "risk_class": "READ_ONLY",
+      "execution_owner": "SUPER_CODING_WORKER",
+      "run_mode": "FIXTURE",
+      "source_module": "super_capabilities.runner",
+      "acceptance_tests": [
+        "tests/test_dependency_map.py"
+      ],
+      "notes": "Static import edges and SCC cycles within the selected Python subtree. Dynamic imports and runtime injection may be missed; no network or package installation."
+    },
+    {
       "capability_id": "U001",
       "version": "0.1.0",
       "title": "Universal Context & Action Unit",
@@ -235,7 +249,8 @@
         "C005",
         "C006",
         "C007",
-        "C008"
+        "C008",
+        "C009"
       ],
       "execution_modes": [
         "LOCAL_FIXTURE",
