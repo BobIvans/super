@@ -96,6 +96,7 @@ async function prepareProposal() {
     content: currentRecord.text,
     title: currentRecord.title,
     sourceUrl: currentRecord.url,
+    captureMode: currentRecord.sourceKind === "BROWSER_SELECTION" ? "selection" : "visible",
     action,
     annotation,
     targetAgent: "general",
