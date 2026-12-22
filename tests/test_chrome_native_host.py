@@ -15,6 +15,7 @@ def valid_message() -> dict[str, object]:
         "content": "Create a bounded code-review task from this selected text.",
         "title": "Selected code review brief",
         "sourceUrl": "https://example.com/docs/page?session=secret#fragment",
+        "captureMode": "selection",
         "action": "REVIEW",
         "annotation": "Summarize risks and propose tests.",
         "targetAgent": "research",
@@ -36,6 +37,15 @@ class ChromeNativeHostTests(unittest.TestCase):
     def test_url_credentials_query_and_fragment_are_not_retained(self) -> None:
         result = handle_message(valid_message())
         self.assertEqual(result["contextCard"]["source_uri"], "https://example.com/docs/page")
+
+    def test_visible_page_capture_is_distinct_from_text_selection(self) -> None:
+        message = valid_message()
+        message["captureMode"] = "visible"
+        result = handle_message(message)
+        self.assertEqual(
+            result["contextCard"]["source_label"],
+            "Chrome active-tab visible page text",
+        )
 
     def test_shell_commands_and_unknown_fields_are_rejected(self) -> None:
         message = valid_message()
