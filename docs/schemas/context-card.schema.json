@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://super.local/schemas/context-card.schema.json",
+  "title": "SUPER Context Card",
+  "description": "Immutable metadata reference to an explicitly selected text fragment or local artifact.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["card_id", "asset_kind", "source_kind", "title", "captured_at", "content_sha256", "byte_length", "relative_path", "text_content", "source_uri", "source_label"],
+  "properties": {
+    "card_id": { "type": "string", "pattern": "^ctx_[a-f0-9]{32}$" },
+    "asset_kind": { "type": "string", "enum": ["TEXT", "CODE", "IMAGE", "AUDIO", "VIDEO", "DOCUMENT", "PROCESS_EXPORT", "OTHER"] },
+    "source_kind": { "type": "string", "enum": ["TEXT_SELECTION", "CLIPBOARD_SELECTION", "BROWSER_SELECTION", "FILE_PICKER", "FOLDER_PICKER", "SCREEN_SELECTION", "APP_EXPORT", "AGENT_OUTPUT"] },
+    "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "captured_at": { "type": "string", "format": "date-time" },
+    "content_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "byte_length": { "type": "integer", "minimum": 0 },
+    "relative_path": { "type": ["string", "null"] },
+    "text_content": { "type": ["string", "null"] },
+    "source_uri": { "type": ["string", "null"], "maxLength": 4096 },
+    "source_label": { "type": ["string", "null"], "maxLength": 200 }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "relative_path": { "type": "string", "minLength": 1 },
+        "text_content": { "type": "null" }
+      }
+    },
+    {
+      "properties": {
+        "relative_path": { "type": "null" },
+        "text_content": { "type": "string", "minLength": 1 }
+      }
+    }
+  ]
+}
