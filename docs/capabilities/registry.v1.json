@@ -171,7 +171,8 @@
         "No patch generation or application",
         "No workspace mutation, shell, network, GPU, cloud or paid provider calls",
         "No automatic PR, merge, publishing, trading, wallet or signing action",
-        "Studious capsule must be pre-exported; no implicit graph build or refresh"
+        "Studious capsule must be pre-exported; no implicit graph build or refresh",
+        "Studious capsule is provenance-verified but its contents are not yet injected into model context"
       ]
     }
   ]
