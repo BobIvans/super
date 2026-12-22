@@ -49,7 +49,10 @@ def build_operator_signal(
 
     Only stable identifiers, status and evidence hashes are included. No raw
     user thought, retrieved source text, model output or arbitrary worker prose
-    is copied into the voice summary.
+    is copied into the voice summary. SUPER never marks a normal review-ready
+    result as a voice candidate: only Miniature can elevate an event to speech
+    after applying owner-decision, urgency, milestone, quiet-hours and session
+    policy.
     """
     for field, value in (
         ("task_id", task_id),
@@ -92,8 +95,8 @@ def build_operator_signal(
         event_type = "WORKER_REVIEW_READY"
         attention = "IMPORTANT"
         priority = 2
-        surface = "VOICE_CANDIDATE"
-        voice_candidate = True
+        surface = "WORKBENCH"
+        voice_candidate = False
         action = "REVIEW_ARTIFACT"
         summary = f"SUPER task {task_id} is ready for review."
     else:
