@@ -4,13 +4,15 @@ on:
   push:
     branches:
       - feat/agent-capability-lab-100-plus-200-catalog
+  pull_request:
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: super-cpu-contract-tests-pr2
+  group: super-cpu-contract-tests-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
