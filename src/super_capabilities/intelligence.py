@@ -175,7 +175,7 @@ def build_retrieval_dag(intent: Intent, enable_google_search: bool=False)->tuple
 _RULES=[
  (re.compile(r"(security|vulnerab|audit|безопас|уязвим|секрет|secret)",re.I),Intent.SECURITY_REVIEW),
  (re.compile(r"(translate|translation|перевед|перевод|русск.*репозитор|repo.*russian)",re.I),Intent.REPO_TRANSLATION),
- (re.compile(r"(pull request|\\bpr\\b|пулл.?реквест|описан.*pr|сводк.*pr)",re.I),Intent.PR_SUMMARY),
+ (re.compile(r"(pull request|\bpr\b|пулл.?реквест|описан.*pr|сводк.*pr)",re.I),Intent.PR_SUMMARY),
  (re.compile(r"(test|tests|pytest|тест|покрыти)",re.I),Intent.TEST_DISCOVERY),
  (re.compile(r"(research|search|google|ground|исслед|найди|поиск|документац)",re.I),Intent.RESEARCH),
  (re.compile(r"(implement|refactor|fix|feature|код|реализ|исправ|добав|функци)",re.I),Intent.CODE_CHANGE)]

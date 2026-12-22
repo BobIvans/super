@@ -10,6 +10,8 @@ from super_capabilities.intelligence import (
 class IntelligenceTests(unittest.TestCase):
     def test_translation_intent(self):
         self.assertEqual(classify_intent("Translate repository docs into Russian"),Intent.REPO_TRANSLATION)
+    def test_pr_summary_intent(self):
+        self.assertEqual(classify_intent("Summarize PR #12 in Russian"),Intent.PR_SUMMARY)
     def test_security_precedes_code(self):
         self.assertEqual(classify_intent("Implement security review and check secrets"),Intent.SECURITY_REVIEW)
     def test_undeclared_choice_rejected(self):
