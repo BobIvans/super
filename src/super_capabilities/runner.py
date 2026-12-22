@@ -692,10 +692,115 @@ def _compare_inventory_snapshots(reader: WorkspaceReader, config: RunConfig) -> 
     }
 
 
+def _feature_history(reader: WorkspaceReader, config: RunConfig) -> dict[str, Any]:
+    """Reconstruct a timeline from one explicit, bounded history export."""
+    path = reader.resolve_target(config.target_path)
+    if not path.is_file() or path.is_symlink():
+        raise ConfigurationError("C007 target_path must identify a regular history export file")
+    try:
+        if path.stat().st_size > config.max_file_bytes:
+            raise ConfigurationError("feature history export exceeds max_file_bytes")
+        with path.open("rb") as handle:
+            raw = handle.read(config.max_file_bytes + 1)
+        if len(raw) > config.max_file_bytes:
+            raise ConfigurationError("feature history export exceeds max_file_bytes")
+        payload = json.loads(raw.decode("utf-8-sig"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ConfigurationError(f"cannot read feature history export: {exc}") from exc
+    if not isinstance(payload, dict) or payload.get("schema") != "super.feature-history-export.v1":
+        raise ConfigurationError("unsupported C007 feature history export schema")
+    repo_name = payload.get("repo_full_name")
+    feature_id = payload.get("feature_id")
+    events = payload.get("events")
+    if not isinstance(repo_name, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo_name):
+        raise ConfigurationError("feature history repo_full_name is invalid")
+    if not isinstance(feature_id, str) or not feature_id.strip() or len(feature_id) > 160:
+        raise ConfigurationError("feature_id must contain 1..160 characters")
+    if not isinstance(events, list):
+        raise ConfigurationError("feature history events must be an array")
+
+    allowed_kinds = {"commit", "pull_request", "issue", "release", "decision", "test_run"}
+    timeline: list[dict[str, Any]] = []
+    event_ids: set[str] = set()
+    unresolved: list[dict[str, str]] = []
+    truncated = len(events) > config.max_files
+    for event in events[:config.max_files]:
+        if not isinstance(event, dict):
+            raise ConfigurationError("feature history event must be an object")
+        event_id, kind, occurred_at, title = (
+            event.get("event_id"), event.get("kind"), event.get("occurred_at"), event.get("title")
+        )
+        if not isinstance(event_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", event_id):
+            raise ConfigurationError("history event_id is invalid")
+        if event_id in event_ids:
+            raise ConfigurationError(f"duplicate feature history event_id: {event_id}")
+        event_ids.add(event_id)
+        if kind not in allowed_kinds:
+            raise ConfigurationError(f"unsupported feature history event kind: {kind!r}")
+        if not isinstance(occurred_at, str):
+            raise ConfigurationError("history occurred_at must be an ISO timestamp")
+        try:
+            parsed = datetime.fromisoformat(occurred_at.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ConfigurationError("history occurred_at must be an ISO timestamp") from exc
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            raise ConfigurationError("history occurred_at must include a timezone")
+        if not isinstance(title, str) or not title.strip() or len(title) > 1000:
+            raise ConfigurationError("history event title must contain 1..1000 characters")
+        url = event.get("url")
+        if url is not None and (
+            not isinstance(url, str) or not url.startswith(("https://", "http://")) or len(url) > 2048
+        ):
+            raise ConfigurationError("history event URL must be an HTTP(S) URL")
+        source_sha = event.get("source_sha")
+        if source_sha is not None and (
+            not isinstance(source_sha, str) or not re.fullmatch(r"[a-f0-9]{40}", source_sha)
+        ):
+            raise ConfigurationError("history source_sha must be a full Git SHA")
+        refs = event.get("references", [])
+        if not isinstance(refs, list) or any(
+            not isinstance(ref, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", ref)
+            for ref in refs
+        ):
+            raise ConfigurationError("history references must be stable event IDs")
+        timeline.append({
+            "event_id": event_id, "kind": kind, "occurred_at": parsed.isoformat(),
+            "title": title.strip(), "url": url, "source_sha": source_sha,
+            "references": refs,
+        })
+
+    known_ids = {item["event_id"] for item in timeline}
+    for item in timeline:
+        for ref in item["references"]:
+            if ref not in known_ids:
+                unresolved.append({"event_id": item["event_id"], "reference": ref})
+
+    timeline.sort(key=lambda item: (item["occurred_at"], item["event_id"]))
+    incomplete = truncated or bool(unresolved)
+    return {
+        "repository": repo_name, "feature_id": feature_id,
+        "source_sha256": _sha256(raw), "timeline": timeline,
+        "summary": {
+            "events_in_export": len(events), "events_returned": len(timeline),
+            "unresolved_references": len(unresolved), "truncated": truncated,
+        },
+        "unresolved_references": unresolved,
+        "scan": {
+            "complete": not incomplete, "read_only": True, "network_access": False,
+            "source_authentication": "NOT_VERIFIED",
+        },
+        "note": (
+            "Timeline reconstructed only from the supplied export. No GitHub/API fetch, "
+            "repository verification, event-signature validation or causal interpretation occurs."
+        ),
+    }
+
+
 HANDLERS: dict[str, Callable[[WorkspaceReader, RunConfig], dict[str, Any]]] = {
     "C001": _repository_map,
     "C003": _entrypoint_trace,
     "C006": _compare_inventory_snapshots,
+    "C007": _feature_history,
     "C002": _instruction_documents,
     "C004": _symbol_provenance,
     "C005": _symbol_impact,
