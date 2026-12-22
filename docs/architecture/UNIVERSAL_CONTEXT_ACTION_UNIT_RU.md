@@ -119,6 +119,7 @@ src/super_capabilities/media.py реализует FFmpegMediaAdapter, кото�
 - Studious Pancake: RepoIntel и read-only Web3/market research domain.
 - Source artifacts остаются локальными по умолчанию; экспорт/удалённый provider требует отдельного решения пользователя.
 - Media outputs не публикуются, не отправляются в рекламные платформы и не создают заказы автоматически.
+- Для marketplace compute SUPER должен возвращать только измеренные usage receipts: input/output tokens, wall time, CPU/GPU seconds, model/provider revision, bytes and verified task outcome. Unknown values stay null; projected cost is never reported as actual spend. Miniature/Krypton owns tenant quotas, admission, prices, invoicing and billing.
 - Видеоролики для рекламы могут использовать тот же карточный механизм и pipeline, но музыка/видео/голоса/изображения требуют правовой проверки перед публикацией.
 
 ## 8. Что готово и что ещё предстоит
