@@ -93,7 +93,13 @@ def _safe_path(value: Any, label: str) -> str:
         raise AuthorityPreflightError(f"{label} must be a safe relative path")
     posix = PurePosixPath(value)
     windows = PureWindowsPath(value)
-    if posix.is_absolute() or windows.is_absolute() or windows.drive or ".." in posix.parts:
+    segments = value.split("/")
+    if (
+        posix.is_absolute()
+        or windows.is_absolute()
+        or windows.drive
+        or any(segment in {".", ".."} for segment in segments)
+    ):
         raise AuthorityPreflightError(f"{label} must be a safe relative path")
     return value
 
