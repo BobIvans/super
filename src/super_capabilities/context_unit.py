@@ -286,8 +286,12 @@ class UniversalContextUnit:
         if type(max_files) is not int or not 1 <= max_files <= 500:
             raise ContextUnitError("max_files must be between 1 and 500")
         root = Path(workspace).expanduser().resolve(strict=True)
+        if not root.is_dir():
+            raise ContextUnitError("workspace must be an existing directory")
+        if not isinstance(relative_directory, str) or not relative_directory:
+            raise ContextUnitError("relative_directory must stay inside the selected workspace")
         directory = Path(relative_directory)
-        if directory.is_absolute() or ".." in directory.parts or not relative_directory:
+        if directory.is_absolute() or ".." in directory.parts:
             raise ContextUnitError("relative_directory must stay inside the selected workspace")
         cursor = root
         for part in directory.parts:
