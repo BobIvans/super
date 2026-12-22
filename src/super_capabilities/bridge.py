@@ -219,6 +219,7 @@ def describe_worker_capability() -> dict[str, Any]:
         "limitations": [
             "No coding-agent dispatch or patch application is implemented.",
             "Miniature remains the only task scheduler and approval authority.",
+            "Studious context is verified and referenced, but not injected into a model prompt.",
             "Studious context must be pre-exported and is verified locally by SHA.",
         ],
     }
