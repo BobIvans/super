@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: super-cpu-contract-tests-{{ github.ref }}
+  group: super-cpu-contract-tests-pr2
   cancel-in-progress: true
 
 jobs:
