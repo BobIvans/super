@@ -87,3 +87,33 @@ The SHA values above are placeholders. A real request must use the exact values 
 5. Add a separate, explicitly authorized coding-worker mode: isolated worktree, path/symbol ownership, bounded patch artifact, clean-checkout tests, independent evaluator and Miniature-owned integration. This is not implemented by this read-only bridge.
 
 Voice, Chrome and mobile clients should ultimately create/update ContextCards through Miniature and submit the same TaskSpec contract. Voice is an input surface, not the scheduler or the background worker process.
+
+
+## 7. Operator attention and voice/workbench routing
+
+The worker result now includes a `krypton.operator-signal.v1` envelope. It is
+an evidence-linked **hint**, not a notification, event store, scheduler or
+authorization:
+
+- Routine successful work recommends the workbench; it is not a voice candidate.
+- `NEEDS_REVIEW` becomes an important voice candidate with a fixed, short
+  summary and an artifact reference.
+- `FAIL` / `BLOCKED` become urgent voice candidates for Miniature to assess.
+- The signal carries task/run IDs and artifact/context hashes, never raw user
+  thoughts, retrieved source text or arbitrary worker prose.
+- Miniature alone chooses whether to speak, show a dashboard card, create a
+  digest or leave details in PR/task history. Its user preference, current
+  Voice Mode state, quiet hours, deduplication and priority policy are authoritative.
+- The current read-only SUPER worker sets `requires_owner_decision=false`.
+  It cannot request or grant permission for mutation, network activity, spend,
+  GPU use, wallet signing or transaction submission.
+
+The intended Krypton site has one persistent workbench with Chat, Code/PR,
+Research/AI and Web3 views plus a unified activity/memory layer. These are
+client views over Miniature's canonical tasks and events, not separate queues.
+Web3 tickers and research panels should be network-enabled **read-only** market
+data with source, timestamp, exact chain/token/pool identity and stale-data
+handling. Transaction construction/signing/sending and financial execution
+must remain a separate capability with explicit human approval, scoped limits,
+simulation and independent checks; it must never be triggered by viewing or
+clicking a ticker. SUPER does not implement that execution path.

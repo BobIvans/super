@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krypton.local/schemas/operator-signal.v1.json",
+  "title": "Krypton Operator Signal v1 (SUPER worker hint)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "signal_id",
+    "task_id",
+    "goal_id",
+    "run_id",
+    "worker_repo",
+    "event_type",
+    "status",
+    "attention_level",
+    "priority",
+    "recommended_surface",
+    "voice_candidate",
+    "recommended_action",
+    "requires_owner_decision",
+    "voice_summary",
+    "evidence",
+    "routing_authority",
+    "signal_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "krypton.operator-signal.v1"
+    },
+    "signal_id": {
+      "type": "string",
+      "pattern": "^signal_[a-f0-9]{24}$"
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "goal_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "worker_repo": {
+      "const": "BobIvans/super"
+    },
+    "event_type": {
+      "enum": [
+        "WORKER_RESULT_READY",
+        "WORKER_REVIEW_READY",
+        "WORKER_FAILED",
+        "WORKER_BLOCKED"
+      ]
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "BLOCKED",
+        "NEEDS_REVIEW"
+      ]
+    },
+    "attention_level": {
+      "enum": [
+        "ROUTINE",
+        "IMPORTANT",
+        "URGENT"
+      ]
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "recommended_surface": {
+      "enum": [
+        "WORKBENCH",
+        "VOICE_CANDIDATE",
+        "PR_ONLY",
+        "DASHBOARD_DIGEST"
+      ]
+    },
+    "voice_candidate": {
+      "type": "boolean"
+    },
+    "recommended_action": {
+      "enum": [
+        "OPEN_ARTIFACT",
+        "REVIEW_ARTIFACT",
+        "INSPECT_FAILURE"
+      ]
+    },
+    "requires_owner_decision": {
+      "const": false
+    },
+    "voice_summary": {
+      "type": "string",
+      "maxLength": 240
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capability_id",
+        "artifact_id",
+        "artifact_sha256",
+        "context_status",
+        "context_repo_sha",
+        "context_pack_sha256"
+      ],
+      "properties": {
+        "capability_id": {
+          "enum": [
+            "C001",
+            "C002",
+            "C004"
+          ]
+        },
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "artifact_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "context_status": {
+          "enum": [
+            "VERIFIED",
+            "NOT_PROVIDED"
+          ]
+        },
+        "context_repo_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "context_pack_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "routing_authority": {
+      "const": "MINIATURE_POLICY_ONLY"
+    },
+    "signal_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

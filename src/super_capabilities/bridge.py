@@ -19,6 +19,7 @@ from typing import Any
 
 from .contracts import ConfigurationError, RunConfig
 from .runner import CapabilityRunner
+from .operator_signal import build_operator_signal
 
 TASK_SCHEMA = "krypton.task-spec.v1"
 RESULT_SCHEMA = "krypton.super-worker-result.v1"
@@ -290,6 +291,16 @@ def execute_task_spec(
         "usage_receipt": usage,
         "output": receipt.output,
     }
+    payload["operator_signal"] = build_operator_signal(
+        task_id=spec["task_id"],
+        goal_id=spec["goal_id"],
+        run_id=receipt.run_id,
+        capability_id=receipt.capability_id,
+        status=receipt.status.value,
+        artifact_id=artifact["artifact_id"],
+        artifact_sha256=artifact["sha256"],
+        context_proof=context_proof,
+    )
     payload["receipt_sha256"] = _sha256(_canonical(payload))
     return payload
 
