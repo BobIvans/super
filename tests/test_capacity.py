@@ -41,6 +41,20 @@ class CapacityPlannerTests(unittest.TestCase):
         self.assertLessEqual(result.max_observed_concurrency, 1)
         self.assertTrue(result.feasible_within_window)
 
+    def test_provider_rate_limit_is_enforced_per_minute_bucket(self):
+        profile = self.profile(provider_rate_limit_per_minute=2, max_concurrency=16)
+        items = [WorkItem(f"request-{i}", "INFERENCE", 1000, provider="gemini") for i in range(5)]
+        result = plan_capacity(items, profile, window_ms=180_000)
+        starts = [item.start_ms for item in result.items if item.status == "PLANNED"]
+        self.assertEqual(starts, [0, 0, 60_000, 60_000, 120_000])
+
+    def test_different_providers_have_independent_rate_buckets(self):
+        profile = self.profile(provider_rate_limit_per_minute=1, max_concurrency=16)
+        items = [WorkItem("a", "INFERENCE", 1000, provider="provider-a"),
+                 WorkItem("b", "INFERENCE", 1000, provider="provider-b")]
+        result = plan_capacity(items, profile)
+        self.assertEqual([x.start_ms for x in result.items], [0, 0])
+
     def test_paid_work_stays_blocked_when_budget_is_zero(self):
         item = WorkItem("paid", "INFERENCE", 1000, estimated_cost_usd_micros=1)
         result = plan_capacity([item], self.profile())

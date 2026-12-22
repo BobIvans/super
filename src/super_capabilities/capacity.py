@@ -194,17 +194,33 @@ def plan_capacity(
 
     planned: list[PlannedItem] = []
     active: list[tuple[int, WorkItem]] = []
+    provider_starts: dict[tuple[str, int], int] = {}
     total_cost = 0
     admitted = 0
     completed = 0
     max_active = 0
     latest_finish = 0
-    current_ms = 0
 
-    # Preserve user-supplied ordering. No model or hidden priority changes task order.
+    # Place each task at the earliest resource slot from t=0. Existing work may
+    # run concurrently; this is a deterministic packing estimate, not dispatch.
     for item in items:
-        active = [(finish, other) for finish, other in active if finish > current_ms]
-        start, reason = _earliest_start(item, active, profile, current_ms)
+        candidate_ms = 0
+        start: int | None = None
+        reason: str | None = None
+        while True:
+            start, reason = _earliest_start(item, active, profile, candidate_ms)
+            if reason is not None or start is None:
+                break
+            if profile.provider_rate_limit_per_minute is None:
+                break
+            bucket = start // 60_000
+            key = (item.provider, bucket)
+            used = provider_starts.get(key, 0)
+            if used < profile.provider_rate_limit_per_minute:
+                provider_starts[key] = used + 1
+                break
+            candidate_ms = (bucket + 1) * 60_000
+
         if reason is None and start is not None:
             if total_cost + item.estimated_cost_usd_micros > profile.budget_usd_micros:
                 reason = "BUDGET_EXCEEDED"
@@ -230,7 +246,6 @@ def plan_capacity(
             item.estimated_cost_usd_micros
         ))
         active.append((finish, item))
-        current_ms = min((end for end, _ in active if end > start), default=start)
 
     return CapacityReport(
         schema="super.capacity-plan.v1",
