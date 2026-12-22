@@ -34,11 +34,13 @@ class OperatorSignalTests(unittest.TestCase):
         self.assertFalse(signal["voice_candidate"])
         self.assertEqual(signal["recommended_action"], "OPEN_ARTIFACT")
 
-    def test_review_is_a_voice_candidate_not_a_forced_notification(self) -> None:
+    def test_review_ready_is_important_but_not_a_voice_candidate(self) -> None:
         signal = self._build("NEEDS_REVIEW")
-        self.assertEqual(signal["recommended_surface"], "VOICE_CANDIDATE")
-        self.assertTrue(signal["voice_candidate"])
+        self.assertEqual(signal["attention_level"], "IMPORTANT")
+        self.assertEqual(signal["recommended_surface"], "WORKBENCH")
+        self.assertFalse(signal["voice_candidate"])
         self.assertFalse(signal["requires_owner_decision"])
+        self.assertEqual(signal["recommended_action"], "REVIEW_ARTIFACT")
         self.assertEqual(signal["routing_authority"], "MINIATURE_POLICY_ONLY")
 
     def test_blocker_is_priority_three_voice_candidate(self) -> None:
@@ -52,6 +54,7 @@ class OperatorSignalTests(unittest.TestCase):
         signal = self._build("FAIL")
         self.assertEqual(signal["event_type"], "WORKER_FAILED")
         self.assertEqual(signal["status"], "FAIL")
+        self.assertEqual(signal["recommended_surface"], "VOICE_CANDIDATE")
 
     def test_signal_digest_is_verifiable_and_deterministic(self) -> None:
         one = self._build("PASS")
