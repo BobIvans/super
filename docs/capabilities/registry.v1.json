@@ -48,6 +48,21 @@
       "notes": "Identifier occurrences with line provenance; not a language-aware call graph."
     },
     {
+      "capability_id": "C005",
+      "version": "0.1.0",
+      "title": "Symbol impact and test discovery",
+      "implementation_status": "IMPLEMENTED_LOCAL",
+      "risk_class": "READ_ONLY",
+      "execution_owner": "SUPER_CODING_WORKER",
+      "run_mode": "FIXTURE",
+      "source_module": "super_capabilities.runner",
+      "acceptance_tests": [
+        "tests/test_symbol_impact.py",
+        "tests/test_integration_bridge.py"
+      ],
+      "notes": "Bounded lexical impact map; hashes reported files and separates direct symbol references from filename-based test candidates. Incomplete scans require NEEDS_REVIEW."
+    },
+    {
       "capability_id": "U001",
       "version": "0.1.0",
       "title": "Universal Context & Action Unit",
@@ -159,7 +174,8 @@
       "capabilities": [
         "C001",
         "C002",
-        "C004"
+        "C004",
+        "C005"
       ],
       "execution_modes": [
         "LOCAL_FIXTURE",

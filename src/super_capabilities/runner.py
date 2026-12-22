@@ -251,10 +251,162 @@ def _symbol_provenance(reader: WorkspaceReader, config: RunConfig) -> dict[str, 
     }
 
 
+def _symbol_impact(reader: WorkspaceReader, config: RunConfig) -> dict[str, Any]:
+    """Build a bounded lexical impact map and candidate-test index for a symbol."""
+    assert config.symbol is not None
+    base = reader.resolve_target(config.target_path)
+    paths, truncated = reader.files(base)
+    identifier = re.compile(
+        rf"(?<![A-Za-z0-9_]){re.escape(config.symbol)}(?![A-Za-z0-9_])"
+    )
+    source_files: list[dict[str, Any]] = []
+    direct_test_files: list[dict[str, Any]] = []
+    test_index: list[dict[str, str]] = []
+    skipped_files: list[dict[str, str]] = []
+    skipped_file_count = 0
+    scanned_code_files = 0
+    total_matches = 0
+    match_limit_reached = False
+    file_result_limit_reached = False
+    per_file_match_limit_reached = False
+    max_total_matches = 1_000
+    max_matches_per_file = 20
+    max_result_files = 200
+
+    for path in paths:
+        if path.suffix.lower() not in CODE_SUFFIXES:
+            continue
+        relative = reader.relative(path)
+        category = _classify(path, relative)
+        if category not in {"source", "tests"}:
+            continue
+        scanned_code_files += 1
+        try:
+            if path.is_symlink():
+                skipped_file_count += 1
+                if len(skipped_files) < 50:
+                    skipped_files.append({"path": relative, "reason": "symlink"})
+                continue
+            if path.stat().st_size > config.max_file_bytes:
+                skipped_file_count += 1
+                if len(skipped_files) < 50:
+                    skipped_files.append({"path": relative, "reason": "file exceeds max_file_bytes"})
+                continue
+            with path.open("rb") as handle:
+                raw = handle.read(config.max_file_bytes + 1)
+            if len(raw) > config.max_file_bytes:
+                skipped_file_count += 1
+                if len(skipped_files) < 50:
+                    skipped_files.append({"path": relative, "reason": "file grew beyond max_file_bytes"})
+                continue
+            content = raw.decode("utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            skipped_file_count += 1
+            if len(skipped_files) < 50:
+                skipped_files.append({"path": relative, "reason": "unreadable or non-UTF-8"})
+            continue
+
+        digest = _sha256(raw)
+        if category == "tests":
+            test_index.append({"path": relative, "sha256": digest, "module_stem": path.stem.lower()})
+
+        file_matches: list[dict[str, Any]] = []
+        file_match_count = 0
+        for line_number, line in enumerate(content.splitlines(), start=1):
+            if not identifier.search(line):
+                continue
+            if total_matches >= max_total_matches:
+                match_limit_reached = True
+                break
+            file_match_count += 1
+            total_matches += 1
+            if len(file_matches) < max_matches_per_file:
+                stripped = line.strip()
+                if re.search(rf"\b(def|class|fn|function)\s+{re.escape(config.symbol)}\b", stripped):
+                    kind = "declaration"
+                elif re.search(rf"\b{re.escape(config.symbol)}\s*\(", stripped):
+                    kind = "possible_call"
+                else:
+                    kind = "reference"
+                file_matches.append({"line": line_number, "kind": kind, "excerpt": stripped[:240]})
+            else:
+                per_file_match_limit_reached = True
+        if file_match_count:
+            entry = {
+                "path": relative, "sha256": digest, "match_count": file_match_count,
+                "matches": file_matches, "matches_truncated": file_match_count > max_matches_per_file,
+            }
+            bucket = source_files if category == "source" else direct_test_files
+            if len(bucket) < max_result_files:
+                bucket.append(entry)
+            else:
+                file_result_limit_reached = True
+        if match_limit_reached:
+            break
+
+    source_stems = {
+        Path(item["path"]).stem.lower() for item in source_files
+        if Path(item["path"]).stem not in {"", "__init__"}
+    }
+    related_test_files: list[dict[str, Any]] = []
+    direct_paths = {item["path"] for item in direct_test_files}
+    for item in test_index:
+        reasons: list[str] = []
+        if item["path"] in direct_paths:
+            reasons.append("direct_symbol_reference")
+        matching_modules = sorted(stem for stem in source_stems if stem in item["module_stem"])
+        if matching_modules:
+            reasons.append("filename_matches_impacted_module")
+        if not reasons:
+            continue
+        if len(related_test_files) >= max_result_files:
+            file_result_limit_reached = True
+            break
+        related_test_files.append({
+            "path": item["path"], "sha256": item["sha256"], "reasons": reasons,
+            "related_source_modules": matching_modules,
+        })
+
+    incomplete = (
+        truncated or skipped_file_count > 0 or match_limit_reached
+        or file_result_limit_reached or per_file_match_limit_reached
+    )
+    return {
+        "symbol": config.symbol,
+        "target_path": config.target_path,
+        "summary": {
+            "impacted_source_files": len(source_files),
+            "direct_test_files": len(direct_test_files),
+            "related_test_candidates": len(related_test_files),
+            "symbol_matches": total_matches,
+            "scanned_code_files": scanned_code_files,
+        },
+        "source_files": source_files,
+        "direct_test_files": direct_test_files,
+        "related_test_candidates": related_test_files,
+        "scan": {
+            "truncated": truncated,
+            "skipped_file_count": skipped_file_count,
+            "skipped_files": skipped_files,
+            "match_limit_reached": match_limit_reached,
+            "per_file_match_limit_reached": per_file_match_limit_reached,
+            "file_result_limit_reached": file_result_limit_reached,
+            "complete": not incomplete,
+            "read_only": True,
+        },
+        "note": (
+            "Lexical identifier matches only, not a language-aware call graph. "
+            "Filename-based test links are heuristic candidates, not proof of dependency "
+            "or test coverage. Review the pinned source hashes before editing."
+        ),
+    }
+
+
 HANDLERS: dict[str, Callable[[WorkspaceReader, RunConfig], dict[str, Any]]] = {
     "C001": _repository_map,
     "C002": _instruction_documents,
     "C004": _symbol_provenance,
+    "C005": _symbol_impact,
 }
 
 
@@ -276,7 +428,12 @@ class CapabilityRunner:
             byte_length=len(serialized),
         )
         incomplete = bool(output.get("truncated")) or bool(output.get("skipped")) or bool(
-            output.get("skipped_unreadable_or_large_files") or output.get("match_limit_reached")
+            output.get("skipped_unreadable_or_large_files")
+            or output.get("match_limit_reached")
+            or output.get("scan", {}).get("skipped_file_count")
+            or output.get("scan", {}).get("match_limit_reached")
+            or output.get("scan", {}).get("per_file_match_limit_reached")
+            or output.get("scan", {}).get("file_result_limit_reached")
         )
         return RunReceipt(
             run_id=f"run_{uuid.uuid4().hex}",

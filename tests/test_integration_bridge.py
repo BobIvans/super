@@ -115,6 +115,25 @@ class IntegrationBridgeTests(unittest.TestCase):
         ).hexdigest()
         self.assertEqual(receipt_hash, expected)
 
+    def test_c005_task_spec_runs_read_only_symbol_impact(self) -> None:
+        candidate = dict(self.spec)
+        candidate["capability_id"] = "C005"
+        candidate["symbol"] = "example"
+        result = execute_task_spec(
+            candidate, workspace=self.workspace, capsule_path=self.capsule_path
+        )
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["output"]["symbol"], "example")
+        self.assertTrue(result["output"]["scan"]["read_only"])
+        self.assertEqual(result["usage_receipt"]["network_calls"], 0)
+        self.assertEqual(result["usage_receipt"]["gpu_seconds"], 0)
+        self.assertEqual(result["usage_receipt"]["provider_spend_usd"], 0)
+        self.assertEqual(result["usage_receipt"]["workspace_mutations"], 0)
+        self.assertEqual(
+            result["output"]["source_files"][0]["sha256"],
+            hashlib.sha256((self.workspace / "src" / "example.py").read_bytes()).hexdigest(),
+        )
+
     def test_tampered_context_capsule_is_rejected(self) -> None:
         bundle = json.loads(self.capsule_path.read_text(encoding="utf-8"))
         bundle["contents"]["src/example.py"] += "# tampered\n"

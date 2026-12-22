@@ -24,7 +24,7 @@ from .operator_signal import build_operator_signal
 TASK_SCHEMA = "krypton.task-spec.v1"
 RESULT_SCHEMA = "krypton.super-worker-result.v1"
 CONTEXT_SCHEMA = "studious.universal-data-plane.v1.context-pack"
-ALLOWED_CAPABILITIES = {"C001", "C002", "C004"}
+ALLOWED_CAPABILITIES = {"C001", "C002", "C004", "C005"}
 MAX_TASK_BYTES = 256 * 1024
 MAX_CAPSULE_BYTES = 64 * 1024 * 1024
 _SHA1 = re.compile(r"^[a-f0-9]{40}$")
@@ -99,11 +99,11 @@ def validate_task_spec(raw: Any) -> dict[str, Any]:
     if not isinstance(target, str) or not _is_safe_relative_path(target):
         raise BridgeError("target_path must be a safe workspace-relative path")
     symbol = raw["symbol"]
-    if capability == "C004":
+    if capability in {"C004", "C005"}:
         if not isinstance(symbol, str) or not symbol.isidentifier():
-            raise BridgeError("C004 requires a valid identifier in symbol")
+            raise BridgeError("C004/C005 require a valid identifier in symbol")
     elif symbol is not None:
-        raise BridgeError("symbol is only valid for C004")
+        raise BridgeError("symbol is only valid for C004/C005")
 
     limits = raw["limits"]
     if not isinstance(limits, dict) or set(limits) != {"max_files", "max_file_bytes"}:

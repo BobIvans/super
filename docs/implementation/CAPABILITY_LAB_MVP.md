@@ -9,6 +9,7 @@ The branch now contains an initial implementation slice rather than documentatio
 | C001 | Inventory repository files, classify source/tests/docs/generated files, locate build surfaces and hash bounded files | Implemented read-only inspection |
 | C002 | Discover applicable AGENTS.md / CONTRIBUTING.md files from repository root through target directory and return exact text + hashes | Implemented; does not reinterpret instructions |
 | C004 | Find exact identifier occurrences with file/line provenance | Implemented lexical search; not a language-aware call graph |
+| C005 | Map source symbol impact, direct test references and filename-linked test candidates | Implemented bounded lexical scan with SHA-256 evidence; heuristic, read-only |
 | U001 | Capture explicit text/file/folder/agent-output context into ContextCard; attach an ActionRequest and build a typed TaskProposal | Implemented as a local library contract; does not dispatch or start agents |
 
 ## Local media adapter
@@ -75,3 +76,8 @@ Install and run the local bridge:
 The capsule argument is optional only when the TaskSpec omits its Studious context reference. See [the full three-repository bridge contract](../integrations/KRYPTON_THREE_REPO_WORKER_BRIDGE.md) and [the v1 schemas](../schemas/).
 
 Miniature remains the only scheduler, authorization authority, budget owner and global STOP. A future mutating coding-worker mode requires an authenticated Miniature task grant/ChangeIntent, isolated worktree, path/symbol ownership, independent evaluation and Miniature-owned integration. None of those mutation permissions are granted by this local bridge.
+
+
+### C005 — Symbol Impact & Test Discovery
+
+C005 scans an explicitly selected repository scope for a valid symbol, classifies source and test references, records SHA-256 hashes for reported files, and suggests additional tests by matching test-file names to impacted source-module names. It is lexical and heuristic, not a compiler, type checker or complete call graph. The scan is bounded by the RunConfig file/count limits and fixed match/result caps. Any truncation, skipped file or result cap produces `NEEDS_REVIEW`; no source files are modified and the worker uses no network, shell, subprocess or GPU.
