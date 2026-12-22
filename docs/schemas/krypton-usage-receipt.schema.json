@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krypton.local/schemas/usage-receipt.v1.json",
+  "title": "Krypton UsageReceipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "task_id", "run_id", "duration_ms", "capability_id", "network_calls", "gpu_seconds", "provider_spend_usd", "workspace_mutations", "status", "measurement_note"],
+  "properties": {
+    "schema": {"const": "krypton.usage-receipt.v1"},
+    "task_id": {"type": "string"},
+    "run_id": {"type": "string"},
+    "duration_ms": {"type": "integer", "minimum": 0},
+    "capability_id": {"enum": ["C001", "C002", "C004"]},
+    "network_calls": {"const": 0},
+    "gpu_seconds": {"const": 0},
+    "provider_spend_usd": {"const": 0},
+    "workspace_mutations": {"const": 0},
+    "status": {"enum": ["PASS", "FAIL", "BLOCKED", "NEEDS_REVIEW"]},
+    "measurement_note": {"type": "string"}
+  }
+}
