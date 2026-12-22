@@ -100,8 +100,10 @@ class CapacityPlannerTests(unittest.TestCase):
             self.profile(), duration_ms=120_000, cpu_millicores=1000,
             ram_mb=2048, gpu_units=0, window_ms=3_600_000
         )
-        self.assertEqual(result["max_items_in_window"], 16 * 30)
-        self.assertEqual(result["max_items_in_window"], 480)
+        # 14,336 MiB usable RAM / 2,048 MiB per task = 7 slots.
+        self.assertEqual(result["estimated_parallel_slots"], 7)
+        self.assertEqual(result["max_items_in_window"], 7 * 30)
+        self.assertEqual(result["max_items_in_window"], 210)
 
     def test_window_must_be_positive(self):
         with self.assertRaises(CapacityError):
