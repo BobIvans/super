@@ -84,6 +84,27 @@ class IntegrationBridgeTests(unittest.TestCase):
         self.assertEqual(result["artifact_receipt"]["sha256"], result["run_receipt"]["artifact"]["sha256"])
         self.assertIn("counts", result["output"])
 
+        signal = result["operator_signal"]
+        self.assertEqual(signal["task_id"], result["task_id"])
+        self.assertEqual(signal["goal_id"], result["goal_id"])
+        self.assertEqual(signal["run_id"], result["run_receipt"]["run_id"])
+        self.assertEqual(
+            signal["evidence"]["artifact_sha256"],
+            result["artifact_receipt"]["sha256"],
+        )
+        self.assertFalse(signal["voice_candidate"])
+        self.assertEqual(signal["recommended_surface"], "WORKBENCH")
+        signal_unsigned = {
+            key: value for key, value in signal.items() if key != "signal_sha256"
+        }
+        expected_signal_hash = hashlib.sha256(
+            json.dumps(
+                signal_unsigned, sort_keys=True, separators=(",", ":"),
+                ensure_ascii=True, allow_nan=False,
+            ).encode("utf-8")
+        ).hexdigest()
+        self.assertEqual(signal["signal_sha256"], expected_signal_hash)
+
         receipt_hash = result["receipt_sha256"]
         unsigned = {key: value for key, value in result.items() if key != "receipt_sha256"}
         expected = hashlib.sha256(
