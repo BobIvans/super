@@ -13,6 +13,7 @@ The branch now contains an initial implementation slice rather than documentatio
 | C005 | Map source symbol impact, direct test references and filename-linked test candidates | Implemented bounded lexical scan with SHA-256 evidence; heuristic, read-only |
 | C006 | Compare two pre-exported C001 inventory snapshots by repository, commit and file SHA-256 | Implemented offline file-level comparison; not semantic diff |
 | C007 | Reconstruct a feature timeline from an explicit commit/PR/issue export | Implemented offline; source authentication and causal inference not claimed |
+| C008 | Detect exact normalized Python AST duplicates and same-name/different-body collisions | Implemented bounded, read-only heuristic; no auto-owner selection |
 | U001 | Capture explicit text/file/folder/agent-output context into ContextCard; attach an ActionRequest and build a typed TaskProposal | Implemented as a local library contract; does not dispatch or start agents |
 
 ## Local media adapter
@@ -99,3 +100,8 @@ C006 consumes `base.json` and `head.json`, each a `super.repo-inventory-snapshot
 ### C007 — Feature History Reconstruction
 
 C007 accepts one `super.feature-history-export.v1` JSON file and returns a deterministic timestamp-ordered timeline of commits, pull requests, issues, releases, decisions and test runs. It checks event identity, timestamp shape, optional source SHA and cross-references. The input is explicitly supplied; C007 does not query GitHub, verify source signatures or infer causality. Missing references or truncated exports yield `NEEDS_REVIEW`, and the receipt labels source authentication `NOT_VERIFIED`.
+
+
+### C008 — Duplicate Implementation Discovery
+
+C008 parses bounded Python source/test files and groups top-level functions, async functions and classes by normalized AST shape with the declared symbol name removed. It separately reports same-name definitions whose normalized bodies differ. This is structural evidence, not proof of semantic equivalence, dead code or intended canonical ownership. Syntax/size skips and result caps yield `NEEDS_REVIEW`; no source is changed and no owner is selected automatically.

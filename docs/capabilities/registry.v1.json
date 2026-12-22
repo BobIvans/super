@@ -105,6 +105,20 @@
       "notes": "Orders and cross-references a bounded user-supplied commit/PR/issue/decision export. No GitHub fetch and source authenticity remains unverified."
     },
     {
+      "capability_id": "C008",
+      "version": "0.1.0",
+      "title": "Duplicate implementation and owner collision scan",
+      "implementation_status": "IMPLEMENTED_LOCAL",
+      "risk_class": "READ_ONLY",
+      "execution_owner": "SUPER_CODING_WORKER",
+      "run_mode": "FIXTURE",
+      "source_module": "super_capabilities.runner",
+      "acceptance_tests": [
+        "tests/test_duplicate_implementations.py"
+      ],
+      "notes": "Finds exact normalized AST-shape duplicates and same-name/different-body collisions in bounded Python source. Heuristic evidence only; never chooses canonical ownership."
+    },
+    {
       "capability_id": "U001",
       "version": "0.1.0",
       "title": "Universal Context & Action Unit",
@@ -220,7 +234,8 @@
         "C004",
         "C005",
         "C006",
-        "C007"
+        "C007",
+        "C008"
       ],
       "execution_modes": [
         "LOCAL_FIXTURE",
