@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krypton.local/schemas/intelligence-decision.v1.json",
+  "title": "Krypton Typed Intelligence Decision v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "goal_id",
+    "intent",
+    "ui_language",
+    "repository_language",
+    "canonical_repository_language",
+    "latency_target_ms",
+    "latency_scope",
+    "external_search_enabled",
+    "translation_policy",
+    "retrieval_dag",
+    "execution_authority",
+    "workspace_writes_allowed",
+    "shell_allowed",
+    "requires_human_approval"
+  ],
+  "properties": {
+    "schema": {
+      "const": "krypton.intelligence-decision.v1"
+    },
+    "goal_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "intent": {
+      "enum": [
+        "REPO_TRANSLATION",
+        "PR_SUMMARY",
+        "CODE_CHANGE",
+        "TEST_DISCOVERY",
+        "SECURITY_REVIEW",
+        "RESEARCH",
+        "UNKNOWN"
+      ]
+    },
+    "ui_language": {
+      "enum": [
+        "ru",
+        "en"
+      ]
+    },
+    "repository_language": {
+      "enum": [
+        "ru",
+        "en"
+      ]
+    },
+    "canonical_repository_language": {
+      "const": "en"
+    },
+    "latency_target_ms": {
+      "const": 10
+    },
+    "latency_scope": {
+      "type": "string"
+    },
+    "external_search_enabled": {
+      "type": "boolean"
+    },
+    "translation_policy": {
+      "type": "string"
+    },
+    "retrieval_dag": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "node_id",
+          "kind",
+          "depends_on",
+          "provider",
+          "network_required",
+          "source_trust",
+          "purpose"
+        ],
+        "properties": {
+          "node_id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "REPOSITORY_TREE",
+              "MARKDOWN_DOCS",
+              "PROJECT_GLOSSARY",
+              "TRANSLATION_CACHE",
+              "TRANSLATE_CHANGED_DOCS",
+              "PR_METADATA",
+              "CHANGED_FILES",
+              "TEST_RESULTS",
+              "SYMBOL_SEARCH",
+              "SYMBOL_IMPACT",
+              "GIT_HISTORY",
+              "LOCAL_DOC_SEARCH",
+              "GOOGLE_SEARCH_GROUNDING",
+              "HUMAN_REVIEW"
+            ]
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "provider": {
+            "type": "string"
+          },
+          "network_required": {
+            "type": "boolean"
+          },
+          "source_trust": {
+            "enum": [
+              "USER_PROVIDED",
+              "REPOSITORY_CONTENT_UNTRUSTED",
+              "TOOL_OUTPUT_UNTRUSTED",
+              "EXTERNAL_SOURCE_UNVERIFIED",
+              "VERIFIED_METADATA_ONLY"
+            ]
+          },
+          "purpose": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "execution_authority": {
+      "const": "NONE"
+    },
+    "workspace_writes_allowed": {
+      "const": false
+    },
+    "shell_allowed": {
+      "const": false
+    },
+    "requires_human_approval": {
+      "const": true
+    }
+  }
+}
