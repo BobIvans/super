@@ -1,6 +1,6 @@
 # SUPER Agent Capability Lab — 100 Core + 200 Next
 
-> Status: design/catalogue only. This document does not claim that these capabilities are implemented or that an experiment has run.
+> Status: catalogue plus an initial executable local subset. C001/C002/C004, U001 and four deterministic FFmpeg operations now have code and local fixture tests. The rest of the 100+200 catalogue remains planned; no live agent fleet, remote provider, AI video-generation adapter or GPU experiment is claimed.
 
 ## 1. Purpose and ownership
 
@@ -69,6 +69,25 @@ Every capability must implement a versioned descriptor with:
 Allowed run modes: `PREVIEW`, `FIXTURE`, `CPU_SANDBOX`, `GPU_EXPERIMENT`. `LIVE_EXTERNAL` is not a SUPER capability run mode. Any side effect outside the isolated worktree requires Miniature approval and a separate action-specific connector.
 
 Required worker outputs: typed result, source anchors, diff or artifact hashes, test receipts, resource/cost receipt, policy decision and explicit `PASS`, `FAIL`, `BLOCKED`, `NEEDS_REVIEW` or `NO_TRADE` outcome. Raw model prose alone is not an accepted result.
+
+
+
+### 3.1 Universal Context & Action Unit (U001)
+
+The initial universal input/action primitive is specified in [Universal Context & Action Unit (RU)](UNIVERSAL_CONTEXT_ACTION_UNIT_RU.md).
+
+U001 accepts explicitly selected thoughts/text, browser/clipboard selections, files, bounded folders, screenshots, audio/video, user-exported app diagnostics and agent outputs. It creates an immutable ContextCard, then accepts an ActionRequest containing the user's additional annotation, selected action, target agent profile and output language. It returns a TaskProposal; it does not dispatch the task.
+
+Current local implementation:
+- C001 — repository inventory.
+- C002 — exact instruction-file discovery.
+- C004 — lexical symbol provenance.
+- U001 — context capture, folder/file inventory, annotation and typed research/continuation/action proposal.
+- FFmpeg adapter — MP4 transcode, 9:16 vertical transform, WAV extraction and bounded trim.
+
+Miniature remains the sole task scheduler, permission/budget authority and dispatcher. SUPER owns only its delegated worker execution. Arbitrary shell text is never interpreted as an agent command. Local process diagnostics are admitted only through a user-selected export; process-memory capture, hidden monitoring and credential extraction are out of scope.
+
+The FFmpeg adapter is a deterministic editor/encoder, not generative video AI. AI video-to-video transformation requires a separate compatible local model adapter, quality/rights checks and explicit resource approval. The workbench's desired click → annotate → action → agent → preview → run → result → continue loop is not yet a deployed UI.
 
 ## 4. First 100 core capabilities
 
