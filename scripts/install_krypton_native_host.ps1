@@ -20,7 +20,7 @@ $Manifest = @{
   type = "stdio"
   allowed_origins = @("chrome-extension://$ExtensionId/")
 } | ConvertTo-Json -Depth 4
-Set-Content -Path $ManifestPath -Value $Manifest -Encoding UTF8
+[System.IO.File]::WriteAllText($ManifestPath, $Manifest, [System.Text.UTF8Encoding]::new($false))
 $RegistryPath = "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$HostName"
 New-Item -Force -Path $RegistryPath | Out-Null
 Set-Item -Path $RegistryPath -Value $ManifestPath
