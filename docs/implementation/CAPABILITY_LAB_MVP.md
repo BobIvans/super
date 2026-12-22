@@ -11,6 +11,7 @@ The branch now contains an initial implementation slice rather than documentatio
 | C003 | Trace a Python entrypoint through bounded internal imports, call sites and runtime boundaries | Implemented static AST inspection; no code execution or network |
 | C004 | Find exact identifier occurrences with file/line provenance | Implemented lexical search; not a language-aware call graph |
 | C005 | Map source symbol impact, direct test references and filename-linked test candidates | Implemented bounded lexical scan with SHA-256 evidence; heuristic, read-only |
+| C006 | Compare two pre-exported C001 inventory snapshots by repository, commit and file SHA-256 | Implemented offline file-level comparison; not semantic diff |
 | U001 | Capture explicit text/file/folder/agent-output context into ContextCard; attach an ActionRequest and build a typed TaskProposal | Implemented as a local library contract; does not dispatch or start agents |
 
 ## Local media adapter
@@ -87,3 +88,8 @@ C005 scans an explicitly selected repository scope for a valid symbol, classifie
 ### C003 — Python Entrypoint Trace
 
 C003 starts from one workspace-relative `.py`/`.pyi` file, follows only statically resolved internal Python imports within the configured file/depth limits, and records call sites plus selected process/network/dynamic-evaluation runtime boundaries. Every traced module includes a SHA-256 digest. It does not import or execute the workspace, fetch external packages, resolve dynamic imports or establish a complete runtime call graph. Syntax errors, skipped files, unresolved relative imports and bounded traversal produce `NEEDS_REVIEW`.
+
+
+### C006 — Repository Snapshot Comparison
+
+C006 consumes `base.json` and `head.json`, each a `super.repo-inventory-snapshot.v1` envelope wrapping one C001 inventory plus the exact repository name and commit SHA. It compares paths and SHA-256 values to classify added, removed, modified, unchanged and unknown-hash files. It does not call Git, fetch commits or inspect diff hunks; it must not be presented as semantic behavior analysis. Truncated snapshots or missing hashes yield `NEEDS_REVIEW`.

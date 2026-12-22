@@ -577,9 +577,125 @@ def _entrypoint_trace(reader: WorkspaceReader, config: RunConfig) -> dict[str, A
     }
 
 
+def _snapshot_inventory(reader: WorkspaceReader, path: Path, config: RunConfig) -> dict[str, Any]:
+    """Read and validate one explicit C001 inventory snapshot envelope."""
+    if path.is_symlink() or not path.is_file():
+        raise ConfigurationError("inventory snapshot must be a regular non-symlink file")
+    try:
+        if path.stat().st_size > config.max_file_bytes:
+            raise ConfigurationError("inventory snapshot exceeds max_file_bytes")
+        with path.open("rb") as handle:
+            raw = handle.read(config.max_file_bytes + 1)
+        if len(raw) > config.max_file_bytes:
+            raise ConfigurationError("inventory snapshot exceeds max_file_bytes")
+        payload = json.loads(raw.decode("utf-8-sig"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ConfigurationError(f"cannot read inventory snapshot: {exc}") from exc
+    if not isinstance(payload, dict) or payload.get("schema") != "super.repo-inventory-snapshot.v1":
+        raise ConfigurationError("unsupported C006 inventory snapshot schema")
+    repo_name = payload.get("repo_full_name")
+    commit_sha = payload.get("commit_sha")
+    inventory = payload.get("inventory")
+    if not isinstance(repo_name, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo_name):
+        raise ConfigurationError("snapshot repo_full_name is invalid")
+    if not isinstance(commit_sha, str) or not re.fullmatch(r"[a-f0-9]{40}", commit_sha):
+        raise ConfigurationError("snapshot commit_sha must be a full Git SHA")
+    if not isinstance(inventory, dict) or not isinstance(inventory.get("files"), dict):
+        raise ConfigurationError("snapshot inventory.files must be an object")
+    flattened: dict[str, dict[str, Any]] = {}
+    incomplete = bool(inventory.get("truncated"))
+    for category, entries in inventory["files"].items():
+        if not isinstance(category, str) or not isinstance(entries, list):
+            raise ConfigurationError("snapshot file categories must contain arrays")
+        for entry in entries:
+            if not isinstance(entry, dict):
+                raise ConfigurationError("snapshot file entry must be an object")
+            relative = entry.get("path")
+            digest = entry.get("sha256")
+            if not isinstance(relative, str) or not relative or "\\\\" in relative:
+                raise ConfigurationError("snapshot contains an invalid relative path")
+            candidate = Path(relative)
+            if candidate.is_absolute() or ".." in candidate.parts:
+                raise ConfigurationError("snapshot contains a path traversal")
+            if relative in flattened:
+                raise ConfigurationError(f"snapshot contains duplicate file path: {relative}")
+            if digest is not None and (
+                not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest)
+            ):
+                raise ConfigurationError(f"snapshot SHA-256 is invalid for {relative}")
+            if digest is None:
+                incomplete = True
+            flattened[relative] = {"category": category, "sha256": digest}
+            if len(flattened) > config.max_files:
+                incomplete = True
+                break
+        if len(flattened) > config.max_files:
+            break
+    return {
+        "repo_full_name": repo_name, "commit_sha": commit_sha, "files": flattened,
+        "incomplete": incomplete or len(flattened) > config.max_files,
+        "file_count": len(flattened),
+    }
+
+
+def _compare_inventory_snapshots(reader: WorkspaceReader, config: RunConfig) -> dict[str, Any]:
+    """Compare two explicit C001 inventory exports; no Git/network access."""
+    directory = reader.resolve_target(config.target_path)
+    if not directory.is_dir():
+        raise ConfigurationError("C006 target_path must be a directory containing base.json and head.json")
+    base = _snapshot_inventory(reader, directory / "base.json", config)
+    head = _snapshot_inventory(reader, directory / "head.json", config)
+    if base["repo_full_name"] != head["repo_full_name"]:
+        raise ConfigurationError("inventory snapshots refer to different repositories")
+    if base["commit_sha"] == head["commit_sha"]:
+        raise ConfigurationError("base and head commit SHAs must differ")
+
+    before, after = base["files"], head["files"]
+    base_paths, head_paths = set(before), set(after)
+    added, removed = sorted(head_paths - base_paths), sorted(base_paths - head_paths)
+    shared = sorted(base_paths & head_paths)
+    modified = [path for path in shared if before[path]["sha256"] != after[path]["sha256"]]
+    unknown = [path for path in shared if before[path]["sha256"] is None or after[path]["sha256"] is None]
+    unchanged = [path for path in shared if path not in set(modified) and path not in set(unknown)]
+
+    def change(path: str, old: dict[str, Any] | None, new: dict[str, Any] | None) -> dict[str, Any]:
+        return {
+            "path": path,
+            "change": "ADDED" if old is None else "REMOVED" if new is None else "MODIFIED",
+            "before": old, "after": new,
+        }
+
+    changes = (
+        [change(path, None, after[path]) for path in added]
+        + [change(path, before[path], None) for path in removed]
+        + [change(path, before[path], after[path]) for path in modified]
+    )
+    incomplete = base["incomplete"] or head["incomplete"] or bool(unknown)
+    return {
+        "repository": base["repo_full_name"], "base_commit": base["commit_sha"],
+        "head_commit": head["commit_sha"],
+        "summary": {
+            "added": len(added), "removed": len(removed), "modified": len(modified),
+            "unchanged": len(unchanged), "unknown_hash": len(unknown),
+            "base_file_count": base["file_count"], "head_file_count": head["file_count"],
+        },
+        "changes": changes, "unknown_hash_paths": unknown,
+        "scan": {
+            "complete": not incomplete, "read_only": True, "network_access": False,
+            "truncated_base": base["incomplete"], "truncated_head": head["incomplete"],
+        },
+        "note": (
+            "Compares two pre-exported C001 inventories by path and SHA-256 only. "
+            "It does not fetch commits or inspect textual diffs; file-level change classes "
+            "are not semantic behavior analysis."
+        ),
+    }
+
+
 HANDLERS: dict[str, Callable[[WorkspaceReader, RunConfig], dict[str, Any]]] = {
     "C001": _repository_map,
     "C003": _entrypoint_trace,
+    "C006": _compare_inventory_snapshots,
     "C002": _instruction_documents,
     "C004": _symbol_provenance,
     "C005": _symbol_impact,
@@ -607,6 +723,7 @@ class CapabilityRunner:
             output.get("skipped_unreadable_or_large_files")
             or output.get("match_limit_reached")
             or output.get("scan", {}).get("skipped")
+            or output.get("scan", {}).get("complete") is False
             or output.get("scan", {}).get("truncated")
             or output.get("scan", {}).get("skipped_file_count")
             or output.get("scan", {}).get("match_limit_reached")
