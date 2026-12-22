@@ -5,7 +5,7 @@
   "description": "Immutable metadata reference to an explicitly selected text fragment or local artifact.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["card_id", "asset_kind", "source_kind", "title", "captured_at", "content_sha256", "byte_length", "relative_path", "text_content", "source_uri", "source_label"],
+  "required": ["card_id", "asset_kind", "source_kind", "title", "captured_at", "content_sha256", "byte_length", "relative_path", "text_content", "source_uri", "source_label", "parent_card_id", "parent_run_id"],
   "properties": {
     "card_id": { "type": "string", "pattern": "^ctx_[a-f0-9]{32}$" },
     "asset_kind": { "type": "string", "enum": ["TEXT", "CODE", "IMAGE", "AUDIO", "VIDEO", "DOCUMENT", "PROCESS_EXPORT", "OTHER"] },
@@ -17,7 +17,9 @@
     "relative_path": { "type": ["string", "null"] },
     "text_content": { "type": ["string", "null"] },
     "source_uri": { "type": ["string", "null"], "maxLength": 4096 },
-    "source_label": { "type": ["string", "null"], "maxLength": 200 }
+    "source_label": { "type": ["string", "null"], "maxLength": 200 },
+    "parent_card_id": { "type": ["string", "null"], "pattern": "^ctx_[a-f0-9]{32}$" },
+    "parent_run_id": { "type": ["string", "null"], "maxLength": 128 }
   },
   "oneOf": [
     {
