@@ -8,6 +8,8 @@ on:
       - "src/super_capabilities/native_host.py"
       - "tests/test_chrome_native_host.py"
       - "scripts/krypton_native_host_entry.py"
+      - "scripts/build_krypton_native_host.ps1"
+      - "scripts/install_krypton_native_host.ps1"
       - "pyproject.toml"
       - ".github/workflows/chrome-context-adapter.yml"
   push:
