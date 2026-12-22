@@ -12,6 +12,7 @@ dependencies = []
 
 [project.scripts]
 super-capability = "super_capabilities.__main__:main"
+super-bridge = "super_capabilities.bridge:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
