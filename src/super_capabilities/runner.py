@@ -506,11 +506,15 @@ def _entrypoint_trace(reader: WorkspaceReader, config: RunConfig) -> dict[str, A
                         internal_targets.add(resolved)
             elif isinstance(node, ast.ImportFrom):
                 resolved_module = relative_module(path, node.module or "", node.level)
-                candidates = [resolved_module] if resolved_module else []
-                candidates.extend(
+                # Prefer explicit submodule imports before falling back to the
+                # package/module that may export the imported name as an attribute.
+                candidates = [
                     f"{resolved_module}.{alias.name}"
-                    for alias in node.names if alias.name != "*"
-                )
+                    for alias in node.names
+                    if alias.name != "*" and resolved_module
+                ]
+                if resolved_module:
+                    candidates.append(resolved_module)
                 resolved = next((module_index[name] for name in candidates if name in module_index), None)
                 imports.append({
                     "line": node.lineno, "module": "." * node.level + (node.module or ""),

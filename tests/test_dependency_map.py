@@ -26,6 +26,9 @@ class DependencyMapTests(unittest.TestCase):
         receipt=self.runner.run(RunConfig("C009",self.root,target_path="src"))
         self.assertEqual(receipt.status,RunStatus.PASS)
         self.assertGreaterEqual(receipt.output["summary"]["internal_edges"],2)
+        edges = {(Path(edge["from"]).name, Path(edge["to"]).name) for edge in receipt.output["edges"]}
+        self.assertIn(("a.py", "b.py"), edges)
+        self.assertIn(("b.py", "a.py"), edges)
         self.assertTrue(receipt.output["cycles"])
         self.assertIn("json",{x["module"] for x in receipt.output["external_imports"]})
         self.assertEqual(receipt.resources["network_calls"],0)
