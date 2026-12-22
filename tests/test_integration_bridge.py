@@ -106,10 +106,13 @@ class IntegrationBridgeTests(unittest.TestCase):
             )
 
     def test_capsule_from_another_repository_sha_is_rejected(self) -> None:
-        _capsule(self.capsule_path, "b" * 40)
+        pack_sha = _capsule(self.capsule_path, "b" * 40)
+        candidate = dict(self.spec)
+        candidate["context_capsule"] = dict(self.spec["context_capsule"])
+        candidate["context_capsule"]["pack_sha256"] = pack_sha
         with self.assertRaisesRegex(BridgeError, "repo SHA"):
             execute_task_spec(
-                self.spec, workspace=self.workspace, capsule_path=self.capsule_path
+                candidate, workspace=self.workspace, capsule_path=self.capsule_path
             )
 
     def test_missing_capsule_for_referenced_context_is_rejected(self) -> None:
