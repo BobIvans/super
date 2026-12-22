@@ -77,6 +77,20 @@
       "notes": "Bounded lexical impact map; hashes reported files and separates direct symbol references from filename-based test candidates. Incomplete scans require NEEDS_REVIEW."
     },
     {
+      "capability_id": "C006",
+      "version": "0.1.0",
+      "title": "Repository inventory snapshot comparison",
+      "implementation_status": "IMPLEMENTED_LOCAL",
+      "risk_class": "READ_ONLY",
+      "execution_owner": "SUPER_CODING_WORKER",
+      "run_mode": "FIXTURE",
+      "source_module": "super_capabilities.runner",
+      "acceptance_tests": [
+        "tests/test_repo_snapshot_diff.py"
+      ],
+      "notes": "Compares two pre-exported C001 inventories with repository and commit SHA identity. File-level SHA comparison only; no Git/network access and no semantic diff claim."
+    },
+    {
       "capability_id": "U001",
       "version": "0.1.0",
       "title": "Universal Context & Action Unit",
@@ -190,7 +204,8 @@
         "C002",
         "C003",
         "C004",
-        "C005"
+        "C005",
+        "C006"
       ],
       "execution_modes": [
         "LOCAL_FIXTURE",
