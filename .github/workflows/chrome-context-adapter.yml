@@ -1,0 +1,47 @@
+name: Chrome context adapter
+
+on:
+  pull_request:
+    paths:
+      - "integrations/chrome/krypton-mv3/**"
+      - "integrations/hermes/**"
+      - "src/super_capabilities/native_host.py"
+      - "tests/test_chrome_native_host.py"
+      - "scripts/krypton_native_host_entry.py"
+      - "pyproject.toml"
+      - ".github/workflows/chrome-context-adapter.yml"
+  push:
+    branches:
+      - "feat/krypton-chrome-mv3-decision-bridge-2026-12-22"
+
+permissions:
+  contents: read
+
+jobs:
+  chrome-adapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install local package
+        run: python -m pip install --no-deps -e .
+      - name: Compile Python
+        run: python -m compileall -q src/super_capabilities/native_host.py tests/test_chrome_native_host.py scripts/krypton_native_host_entry.py
+      - name: Test Native Messaging proposal boundary
+        run: python -m unittest discover -s tests -p "test_chrome_native_host.py" -v
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate Chrome extension JavaScript and manifest
+        run: |
+          node --check integrations/chrome/krypton-mv3/service-worker.js
+          node --check integrations/chrome/krypton-mv3/sidepanel.js
+          node -e "JSON.parse(require('node:fs').readFileSync('integrations/chrome/krypton-mv3/manifest.json', 'utf8'))"
+      - name: Whitespace check
+        run: git diff --check
