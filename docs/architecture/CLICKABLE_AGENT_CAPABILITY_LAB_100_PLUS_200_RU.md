@@ -1,6 +1,6 @@
 # SUPER Agent Capability Lab — 100 Core + 200 Next
 
-> Status: catalogue plus an initial executable local subset. C001/C002/C003/C004/C005/C006/C007, U001 and four deterministic FFmpeg operations now have code and local fixture tests. The rest of the 100+200 catalogue remains planned; no live agent fleet, remote provider, AI video-generation adapter or GPU experiment is claimed.
+> Status: catalogue plus an initial executable local subset. C001/C002/C003/C004/C005/C006/C007/C008, U001 and four deterministic FFmpeg operations now have code and local fixture tests. The rest of the 100+200 catalogue remains planned; no live agent fleet, remote provider, AI video-generation adapter or GPU experiment is claimed.
 
 ## 1. Purpose and ownership
 
@@ -86,6 +86,7 @@ Current local implementation:
 - C005 — bounded symbol impact and test discovery with SHA-256 file evidence.
 - C006 — offline comparison of two SHA-bound C001 repository inventory snapshots.
 - C007 — timeline reconstruction from explicitly exported commit/PR/issue event history.
+- C008 — bounded Python AST duplicate and ownership-collision discovery.
 - U001 — context capture, folder/file inventory, annotation and typed research/continuation/action proposal.
 - FFmpeg adapter — MP4 transcode, 9:16 vertical transform, WAV extraction and bounded trim.
 

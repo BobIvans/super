@@ -7,6 +7,7 @@ write into the target workspace, or request GPU resources.
 from __future__ import annotations
 
 import ast
+import copy
 import hashlib
 import json
 import os
@@ -796,11 +797,114 @@ def _feature_history(reader: WorkspaceReader, config: RunConfig) -> dict[str, An
     }
 
 
+def _duplicate_implementations(reader: WorkspaceReader, config: RunConfig) -> dict[str, Any]:
+    """Find exact normalized Python AST duplicates and same-name collisions."""
+    base = reader.resolve_target(config.target_path)
+    paths, truncated = reader.files(base)
+    exact: dict[str, list[dict[str, Any]]] = {}
+    names: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    skipped: list[dict[str, str]] = []
+    scanned_files = 0
+    definition_count = 0
+    result_limit_reached = False
+    max_definitions = 10_000
+
+    for path in paths:
+        if path.suffix.lower() not in {".py", ".pyi"}:
+            continue
+        category = _classify(path, reader.relative(path))
+        if category not in {"source", "tests"}:
+            continue
+        relative = reader.relative(path)
+        scanned_files += 1
+        try:
+            if path.is_symlink() or path.stat().st_size > config.max_file_bytes:
+                skipped.append({"path": relative, "reason": "symlink or file exceeds size limit"})
+                continue
+            with path.open("rb") as handle:
+                raw = handle.read(config.max_file_bytes + 1)
+            if len(raw) > config.max_file_bytes:
+                skipped.append({"path": relative, "reason": "file grew beyond size limit"})
+                continue
+            source = raw.decode("utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            skipped.append({"path": relative, "reason": "unreadable or non-UTF-8"})
+            continue
+        try:
+            tree = ast.parse(source, filename=relative)
+        except SyntaxError as exc:
+            skipped.append({"path": relative, "reason": f"syntax error at line {exc.lineno or 0}"})
+            continue
+        file_sha = _sha256(raw)
+
+        for node in tree.body:
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                continue
+            definition_count += 1
+            if definition_count > max_definitions:
+                result_limit_reached = True
+                break
+            kind = "class" if isinstance(node, ast.ClassDef) else "async_function" if isinstance(node, ast.AsyncFunctionDef) else "function"
+            original_name = node.name
+            normalized = copy.deepcopy(node)
+            normalized.name = "__SYMBOL__"
+            normalized_hash = _sha256(
+                ast.dump(normalized, annotate_fields=True, include_attributes=False).encode("utf-8")
+            )
+            location = {
+                "path": relative, "line": node.lineno, "symbol": original_name,
+                "kind": kind, "file_sha256": file_sha, "normalized_ast_sha256": normalized_hash,
+            }
+            exact.setdefault(normalized_hash, []).append(location)
+            names.setdefault((kind, original_name), []).append(location)
+        if result_limit_reached:
+            break
+
+    duplicate_groups = [
+        {"normalized_ast_sha256": digest, "definitions": sorted(items, key=lambda x: (x["path"], x["line"]))}
+        for digest, items in sorted(exact.items())
+        if len(items) > 1
+    ]
+    name_collisions = []
+    for (kind, symbol), items in sorted(names.items()):
+        hashes = {item["normalized_ast_sha256"] for item in items}
+        paths_for_name = {item["path"] for item in items}
+        if len(paths_for_name) > 1 and len(hashes) > 1:
+            name_collisions.append({
+                "kind": kind, "symbol": symbol,
+                "definitions": sorted(items, key=lambda x: (x["path"], x["line"])),
+            })
+
+    incomplete = truncated or bool(skipped) or result_limit_reached
+    return {
+        "target_path": config.target_path,
+        "summary": {
+            "scanned_files": scanned_files, "definitions": min(definition_count, max_definitions),
+            "exact_duplicate_groups": len(duplicate_groups),
+            "duplicate_definitions": sum(len(group["definitions"]) for group in duplicate_groups),
+            "same_name_collisions": len(name_collisions),
+        },
+        "duplicate_groups": duplicate_groups,
+        "name_collisions": name_collisions,
+        "scan": {
+            "truncated": truncated, "skipped": skipped,
+            "result_limit_reached": result_limit_reached,
+            "complete": not incomplete, "read_only": True, "auto_canonical_owner": False,
+        },
+        "note": (
+            "Exact normalized Python AST shape is a duplicate candidate, not proof of equivalent "
+            "runtime behavior. Same-name collisions may be intentional. No canonical owner is "
+            "selected automatically; humans must review paths, context and callers."
+        ),
+    }
+
+
 HANDLERS: dict[str, Callable[[WorkspaceReader, RunConfig], dict[str, Any]]] = {
     "C001": _repository_map,
     "C003": _entrypoint_trace,
     "C006": _compare_inventory_snapshots,
     "C007": _feature_history,
+    "C008": _duplicate_implementations,
     "C002": _instruction_documents,
     "C004": _symbol_provenance,
     "C005": _symbol_impact,

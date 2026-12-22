@@ -29,7 +29,7 @@ class RunConfig:
     max_file_bytes: int = 1_000_000
 
     def __post_init__(self) -> None:
-        if not isinstance(self.capability_id, str) or self.capability_id not in {"C001", "C002", "C003", "C004", "C005", "C006", "C007"}:
+        if not isinstance(self.capability_id, str) or self.capability_id not in {"C001", "C002", "C003", "C004", "C005", "C006", "C007", "C008"}:
             raise ConfigurationError(f"unsupported capability: {self.capability_id!r}")
         if not isinstance(self.workspace, Path):
             try:

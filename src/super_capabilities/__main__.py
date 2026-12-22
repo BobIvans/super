@@ -16,7 +16,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run an allowlisted local SUPER capability")
     parser.add_argument("--workspace", required=True, type=Path)
     modes = parser.add_mutually_exclusive_group(required=True)
-    modes.add_argument("--capability", choices=("C001", "C002", "C003", "C004", "C005", "C006", "C007"))
+    modes.add_argument("--capability", choices=("C001", "C002", "C003", "C004", "C005", "C006", "C007", "C008"))
     modes.add_argument("--media-operation", choices=tuple(item.value for item in MediaOperation))
     parser.add_argument("--target", default=".")
     parser.add_argument("--symbol")
