@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Krypton Context</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">KRYPTON / LAYA</p>
+      <h1>Selected context</h1>
+      <p class="hint">Capture only what you choose on the active tab.</p>
+      <p id="connection" class="status" role="status">Native host: NOT CONNECTED</p>
+    </header>
+    <section aria-labelledby="capture-heading">
+      <h2 id="capture-heading">1. Capture</h2>
+      <div class="actions">
+        <button id="capture-selection" type="button">Capture selection</button>
+        <button id="capture-page" type="button" class="secondary">Capture visible page text</button>
+      </div>
+      <label for="page-title">Page title</label>
+      <input id="page-title" maxlength="300" readonly>
+      <label for="page-url">Sanitized page URL</label>
+      <input id="page-url" maxlength="2048" readonly>
+      <label for="source-text">Selected / visible text</label>
+      <textarea id="source-text" rows="9" maxlength="20000" placeholder="Choose a capture action."></textarea>
+      <p id="capture-meta" class="hint">No context captured.</p>
+    </section>
+    <section aria-labelledby="proposal-heading">
+      <h2 id="proposal-heading">2. Prepare a typed proposal</h2>
+      <label for="action-kind">Requested action</label>
+      <select id="action-kind">
+        <option value="RESEARCH">Research</option>
+        <option value="SUMMARIZE">Summarize</option>
+        <option value="EXPLAIN">Explain</option>
+        <option value="EXTRACT">Extract</option>
+        <option value="TRANSCRIBE">Transcribe</option>
+        <option value="TRANSLATE">Translate</option>
+        <option value="GENERATE_CODE">Generate code proposal</option>
+        <option value="GENERATE_TESTS">Generate tests proposal</option>
+        <option value="DEBUG">Debug proposal</option>
+        <option value="REVIEW">Review</option>
+      </select>
+      <label for="annotation">Your instruction</label>
+      <textarea id="annotation" rows="4" maxlength="20000" placeholder="What should the agent do with this context?"></textarea>
+      <button id="prepare-proposal" type="button">Prepare local TaskProposal</button>
+      <pre id="proposal-output" aria-live="polite">No proposal yet.</pre>
+    </section>
+    <section aria-labelledby="decision-heading">
+      <h2 id="decision-heading">3. Typed decision</h2>
+      <div class="actions decision-actions">
+        <button id="decision-yes" type="button">YES</button>
+        <button id="decision-edit" type="button" class="secondary">EDIT</button>
+        <button id="decision-no" type="button" class="danger">NO</button>
+      </div>
+      <p id="decision-status" class="hint">A local decision is not a Miniature ActionGrant and does not execute a command.</p>
+    </section>
+    <footer>
+      <button id="export-context" type="button" class="secondary">Export selected context JSON</button>
+      <button id="clear-context" type="button" class="text-button">Clear local outbox</button>
+      <p class="fineprint">No cookies, passwords, browser history, background tab scans, shell commands, wallet keys, payments or transaction broadcasts are accessed by this extension.</p>
+    </footer>
+  </main>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
