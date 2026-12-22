@@ -179,7 +179,8 @@ def verify_studious_capsule(path: Path, expected: dict[str, Any]) -> dict[str, A
         raise BridgeError("context capsule envelope/contents are missing")
     if envelope.get("repo_sha") != expected["repo_sha"]:
         raise BridgeError("context capsule repo SHA differs from TaskSpec")
-    if envelope.get("freshness", {}).get("status") != "FRESH":
+    freshness = envelope.get("freshness")
+    if not isinstance(freshness, dict) or freshness.get("status") != "FRESH":
         raise BridgeError("context capsule is stale or lacks a FRESH proof")
     if envelope.get("status") not in {"FRESH", "BUDGET_LIMITED"}:
         raise BridgeError("context capsule status is not exportable")
@@ -299,9 +300,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--capsule", type=Path)
     args = parser.parse_args(argv)
     try:
-        if args.task_spec.stat().st_size > MAX_TASK_BYTES:
+        if args.task_spec.is_symlink():
+            raise BridgeError("TaskSpec symlinks are not accepted")
+        with args.task_spec.open("rb") as handle:
+            task_bytes = handle.read(MAX_TASK_BYTES + 1)
+        if len(task_bytes) > MAX_TASK_BYTES:
             raise BridgeError("TaskSpec exceeds the size limit")
-        raw = json.loads(args.task_spec.read_text(encoding="utf-8"))
+        raw = json.loads(task_bytes.decode("utf-8"), object_pairs_hook=_unique_object)
         result = execute_task_spec(raw, workspace=args.workspace, capsule_path=args.capsule)
     except (OSError, UnicodeDecodeError, json.JSONDecodeError, BridgeError) as exc:
         print(json.dumps({"status": "BLOCKED", "error": str(exc)}, ensure_ascii=False), file=sys.stderr)
