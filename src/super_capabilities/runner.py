@@ -976,11 +976,15 @@ def _python_dependency_map(reader: WorkspaceReader, config: RunConfig) -> dict[s
                 module_text = "." * node.level + (node.module or "")
                 is_relative = node.level > 0
                 resolved_module = relative_module(path, node.module or "", node.level)
-                candidates = [resolved_module] if resolved_module else []
-                candidates.extend(
+                # Prefer a matching submodule for forms such as
+                # "from package import child". Resolving the package itself
+                # first hides the dependency edge when child is a local module.
+                child_modules = [
                     f"{resolved_module}.{alias.name}"
-                    for alias in node.names if alias.name != "*"
-                )
+                    for alias in node.names
+                    if alias.name != "*" and resolved_module
+                ]
+                candidates = child_modules + ([resolved_module] if resolved_module else [])
                 target = next((module_index[item] for item in candidates if item in module_index), None)
                 if target is not None:
                     adjacency[relative].add(reader.relative(target))
@@ -1054,6 +1058,7 @@ def _python_dependency_map(reader: WorkspaceReader, config: RunConfig) -> dict[s
         "note": (
             "Static Python import map limited to the selected path subtree. "
             "Dynamic imports, plugin loading and runtime dependency injection may be missed. "
+            "For from-package imports, a matching local child module is preferred over a package-level symbol. "
             "External imports are labels only and are never fetched or installed."
         ),
     }
