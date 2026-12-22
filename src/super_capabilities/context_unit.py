@@ -164,6 +164,8 @@ class ActionRequest:
             raise ContextUnitError("target_agent must be a simple agent/profile slug, not a command")
         if self.custom_instruction is not None and (not isinstance(self.custom_instruction, str) or len(self.custom_instruction) > 4_000):
             raise ContextUnitError("custom_instruction must be at most 4000 characters")
+        if self.action == ActionKind.CUSTOM and not (self.custom_instruction and self.custom_instruction.strip()):
+            raise ContextUnitError("CUSTOM action requires a non-empty custom_instruction")
         if self.output_language is not None and (not isinstance(self.output_language, str) or len(self.output_language) > 32):
             raise ContextUnitError("output_language must be at most 32 characters")
         if type(self.prefer_local) is not bool:
@@ -213,6 +215,8 @@ class UniversalContextUnit:
     ) -> ContextCard:
         if not isinstance(content, str) or not content.strip():
             raise ContextUnitError("selected text cannot be empty")
+        if not isinstance(source_kind, SourceKind):
+            raise ContextUnitError("source_kind must be a SourceKind value")
         raw = content.encode("utf-8")
         if len(raw) > self.max_text_bytes:
             raise ContextUnitError("selected text exceeds max_text_bytes")
@@ -354,8 +358,11 @@ class UniversalContextUnit:
     @staticmethod
     def _route(kind: AssetKind, action: ActionKind, prefer_local: bool) -> tuple[str, str, tuple[str, ...], tuple[str, ...]]:
         if action in {ActionKind.GENERATE_CODE, ActionKind.GENERATE_TESTS, ActionKind.DEBUG, ActionKind.REVIEW}:
+            approvals = ("MINIATURE_TASK_APPROVAL",)
+            if not prefer_local:
+                approvals += ("EXPLICIT_REMOTE_PROVIDER_AND_COST_APPROVAL",)
             return (
-                "SUPER_CODING_WORKER", "CPU_SANDBOX_PROPOSAL", ("MINIATURE_TASK_APPROVAL",),
+                "SUPER_CODING_WORKER", "CPU_SANDBOX_PROPOSAL", approvals,
                 ("ground source and repo revision", "build bounded TaskSpec", "run fixture tests", "independent review", "return patch and receipt"),
             )
         if kind == AssetKind.VIDEO or action in {ActionKind.TRANSCRIBE, ActionKind.VIDEO_TO_VIDEO, ActionKind.VIDEO_TO_AUDIO, ActionKind.AUDIO_TO_VIDEO}:
@@ -372,11 +379,17 @@ class UniversalContextUnit:
                 approvals += ("GPU_OR_MODEL_RESOURCE_APPROVAL",)
             return "SUPER_MEDIA_WORKER", "LOCAL_MEDIA_PLAN_ONLY", approvals, pipeline
         if action == ActionKind.RESEARCH:
+            approvals = ("MINIATURE_TASK_APPROVAL",)
+            if not prefer_local:
+                approvals += ("EXPLICIT_REMOTE_PROVIDER_AND_COST_APPROVAL",)
             return (
-                "MINIATURE_RESEARCH_WORKFLOW", "RESEARCH_TASK_PROPOSAL", ("MINIATURE_TASK_APPROVAL",),
+                "MINIATURE_RESEARCH_WORKFLOW", "RESEARCH_TASK_PROPOSAL", approvals,
                 ("normalize source", "extract claims and entities", "retrieve primary evidence", "compare and mark uncertainty", "produce cited research brief"),
             )
+        approvals = ("MINIATURE_TASK_APPROVAL",)
+        if not prefer_local:
+            approvals += ("EXPLICIT_REMOTE_PROVIDER_AND_COST_APPROVAL",)
         return (
-            "SUPER_CONTEXT_WORKER", "LOCAL_CONTEXT_PLAN_ONLY", ("MINIATURE_TASK_APPROVAL",),
+            "SUPER_CONTEXT_WORKER", "LOCAL_CONTEXT_PLAN_ONLY", approvals,
             ("normalize context", "apply user annotation", "perform requested action", "verify output", "return continuation card"),
         )
