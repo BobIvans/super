@@ -14,7 +14,7 @@ import json
 import re
 import sys
 from datetime import datetime
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from .contracts import ConfigurationError, RunConfig
@@ -50,8 +50,16 @@ def _sha256(data: bytes) -> str:
 
 
 def _is_safe_relative_path(value: str) -> bool:
-    path = PurePosixPath(value.replace("\\", "/"))
-    return bool(value) and not path.is_absolute() and ".." not in path.parts
+    if not isinstance(value, str) or not value or "\\" in value:
+        return False
+    path = PurePosixPath(value)
+    windows_path = PureWindowsPath(value)
+    return (
+        not path.is_absolute()
+        and not windows_path.is_absolute()
+        and not windows_path.drive
+        and ".." not in path.parts
+    )
 
 
 def validate_task_spec(raw: Any) -> dict[str, Any]:
@@ -81,7 +89,7 @@ def validate_task_spec(raw: Any) -> dict[str, Any]:
     if raw["worker_repo"] != "BobIvans/super":
         raise BridgeError("worker_repo must identify the SUPER worker")
     capability = raw["capability_id"]
-    if capability not in ALLOWED_CAPABILITIES:
+    if not isinstance(capability, str) or capability not in ALLOWED_CAPABILITIES:
         raise BridgeError(
             f"unsupported capability {capability!r}; only offline read-only "
             f"capabilities are enabled: {sorted(ALLOWED_CAPABILITIES)}"
@@ -127,13 +135,29 @@ def validate_task_spec(raw: Any) -> dict[str, Any]:
     return raw
 
 
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise BridgeError(f"duplicate JSON key in context capsule: {key}")
+        result[key] = value
+    return result
+
+
 def verify_studious_capsule(path: Path, expected: dict[str, Any]) -> dict[str, Any]:
     """Verify an existing capsule; never build, refresh, fetch or execute source."""
     try:
-        resolved = path.expanduser().resolve(strict=True)
-        if not resolved.is_file() or resolved.stat().st_size > MAX_CAPSULE_BYTES:
-            raise BridgeError("context capsule must be a regular file within the size limit")
-        bundle = json.loads(resolved.read_text(encoding="utf-8"))
+        supplied = path.expanduser()
+        if supplied.is_symlink():
+            raise BridgeError("context capsule symlinks are not accepted")
+        resolved = supplied.resolve(strict=True)
+        if not resolved.is_file():
+            raise BridgeError("context capsule must be a regular file")
+        with resolved.open("rb") as handle:
+            raw = handle.read(MAX_CAPSULE_BYTES + 1)
+        if len(raw) > MAX_CAPSULE_BYTES:
+            raise BridgeError("context capsule exceeds the size limit")
+        bundle = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise BridgeError(f"cannot read context capsule: {exc}") from exc
     if not isinstance(bundle, dict):
