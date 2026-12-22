@@ -138,6 +138,13 @@ class AuthorityPreflightTests(unittest.TestCase):
         with self.assertRaisesRegex(AuthorityPreflightError, "safe relative path"):
             self._preflight(intent=changed_intent, grant=changed_grant)
 
+        changed_intent = copy.deepcopy(self.intent)
+        changed_intent["permitted_paths"] = ["src/./example.py"]
+        changed_grant = copy.deepcopy(self.grant)
+        changed_grant["allowed_paths"] = ["src/./example.py"]
+        with self.assertRaisesRegex(AuthorityPreflightError, "safe relative path"):
+            self._preflight(intent=changed_intent, grant=changed_grant)
+
     def test_provider_spend_and_gpu_limits_remain_zero(self) -> None:
         changed = copy.deepcopy(self.grant)
         changed["limits"]["max_provider_spend_usd"] = 0.01
