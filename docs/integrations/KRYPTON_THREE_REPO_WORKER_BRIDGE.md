@@ -23,7 +23,7 @@ The TaskSpec is a worker input contract, not a second scheduler, a claim databas
 4. SUPER invokes one existing read-only capability: `C001` repository inventory, `C002` instruction discovery, or `C004` lexical symbol provenance.
 5. The adapter returns a worker result, artifact receipt, usage receipt and a deterministic receipt checksum.
 
-The output keeps context provenance separate from the SUPER workspace revision. Studious evidence can inform a task without being mistaken for the workspace being inspected.
+The output keeps context provenance separate from the SUPER workspace revision. In this version the capsule is verified and referenced as evidence, but its contents are not yet injected into a model prompt or passed to a coding agent.
 
 ## 3. Machine contracts
 
@@ -75,6 +75,7 @@ The SHA values above are placeholders. A real request must use the exact values 
 - No network access, shell, hidden PC/process observation, credential capture or process-memory access.
 - No GPU, cloud provisioning, provider API spend or wallet/signing capability.
 - The receipt's `receipt_sha256` detects accidental or malicious content changes; it is **not** a digital signature and does not authenticate the sender.
+- Studious capsule contents are verified but not yet used as model context in this implementation.
 - `network_calls=0`, `gpu_seconds=0`, `provider_spend_usd=0` and `workspace_mutations=0` are properties of this code path, not estimates of external service usage.
 
 ## 6. Next integration sequence
