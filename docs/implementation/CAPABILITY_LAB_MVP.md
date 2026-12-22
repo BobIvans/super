@@ -56,3 +56,22 @@ Run tests:
 - No remote provider calls, network fetch, GPU execution, public publication or financial actions are started.
 - ActionRequest creates a proposal only. Miniature is the only task DAG, permission/budget authority and dispatcher.
 - A PASS receipt means only that the selected local operation completed; it does not authorize an external action or promote the whole capability catalogue to VERIFIED.
+
+## Krypton three-repository worker bridge
+
+The current branch also includes a **local/read-only integration candidate** connecting the three repository roles:
+
+- Miniature TaskSpec proposal → SUPER capability runner → optional, pre-exported Studious RepoIntel capsule proof → artifact and usage receipts.
+- The adapter currently admits only C001/C002/C004. It does not generate/apply code patches or start a coding agent.
+- Studious capsules are validated by schema, exact repository SHA, FRESH status and pack SHA-256. The bridge does not build/refresh RepoIntel.
+- Capsule contents are currently verified and referenced as provenance; they are not yet injected into an LLM prompt.
+- Result receipts include an integrity checksum, not a cryptographic signature or authenticated sender identity.
+
+Install and run the local bridge:
+
+    python -m pip install --no-deps -e .
+    super-bridge --task-spec task.json --workspace /path/to/selected/repository --capsule context-pack.json
+
+The capsule argument is optional only when the TaskSpec omits its Studious context reference. See [the full three-repository bridge contract](../integrations/KRYPTON_THREE_REPO_WORKER_BRIDGE.md) and [the v1 schemas](../schemas/).
+
+Miniature remains the only scheduler, authorization authority, budget owner and global STOP. A future mutating coding-worker mode requires an authenticated Miniature task grant/ChangeIntent, isolated worktree, path/symbol ownership, independent evaluation and Miniature-owned integration. None of those mutation permissions are granted by this local bridge.
