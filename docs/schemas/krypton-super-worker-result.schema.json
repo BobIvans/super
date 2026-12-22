@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krypton.local/schemas/super-worker-result.v1.json",
+  "title": "Krypton SUPER Worker Result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "task_id", "goal_id", "coordinator", "worker", "status", "context_proof", "run_receipt", "artifact_receipt", "usage_receipt", "output", "receipt_sha256"],
+  "properties": {
+    "schema": {"const": "krypton.super-worker-result.v1"},
+    "task_id": {"type": "string"},
+    "goal_id": {"type": "string"},
+    "coordinator": {"const": "MINIATURE_INFERENCE"},
+    "worker": {"$ref": "krypton-worker-capability.schema.json"},
+    "status": {"enum": ["PASS", "FAIL", "BLOCKED", "NEEDS_REVIEW"]},
+    "context_proof": {"type": "object"},
+    "run_receipt": {"type": "object"},
+    "artifact_receipt": {"$ref": "krypton-artifact-receipt.schema.json"},
+    "usage_receipt": {"$ref": "krypton-usage-receipt.schema.json"},
+    "output": {"type": "object"},
+    "receipt_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  }
+}
