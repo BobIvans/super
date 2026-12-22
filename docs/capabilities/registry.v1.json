@@ -47,6 +47,7 @@
       "title": "Universal Context & Action Unit",
       "implementation_status": "IMPLEMENTED_LOCAL",
       "integration_status": "MINIATURE_UI_AND_TASK_DISPATCH_PENDING",
+      "implementation_scope": "LOCAL_LIBRARY_API_ONLY",
       "risk_class": "LOCAL_USER_SELECTED_INPUT",
       "execution_owner": "SUPER_CONTEXT_AND_MEDIA_WORKERS",
       "run_modes": ["PREVIEW", "LOCAL_FIXTURE", "LOCAL_MEDIA"],
@@ -103,6 +104,7 @@
         "EXTRACT_AUDIO_WAV",
         "TRIM"
       ],
+      "continuation_lineage": ["parent_card_id", "parent_run_id"],
       "limitations": [
         "TaskProposal does not dispatch an agent; Miniature remains the sole scheduler and permission/budget authority.",
         "FFmpeg operations are deterministic encoding/editing, not AI video generation or semantic restyling.",
