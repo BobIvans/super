@@ -42,8 +42,9 @@
 - relative_path либо text_content;
 - source_uri без query, fragment и user credentials;
 - optional source_label.
+- optional parent_card_id and parent_run_id — immutable lineage from the context/agent result that is being continued.
 
-Карточка immutable: заметка пользователя и последующие действия не переписывают источник. Новая версия создаёт новый action/handoff со ссылкой на исходную карточку. Медиа не дублируется на этапе регистрации: локальный источник адресуется относительно разрешённой рабочей области; перенос/копирование в vault выполняется отдельной операцией и выдаёт новый artifact receipt.
+Карточка immutable: заметка пользователя и последующие действия не переписывают источник. Результат агента можно сохранить как новую карточку с parent_card_id и parent_run_id; следующая задача сохраняет эту цепочку lineage. Новая версия создаёт новый action/handoff со ссылкой на исходную карточку. Медиа не дублируется на этапе регистрации: локальный источник адресуется относительно разрешённой рабочей области; перенос/копирование в vault выполняется отдельной операцией и выдаёт новый artifact receipt.
 
 ### ActionRequest
 
@@ -56,7 +57,7 @@
 ### TaskProposal
 
 Результат не запускает ничего сам. Он описывает:
-- source card_id;
+- source card_id plus optional parent card/run identifiers;
 - action, annotation и целевого агента;
 - coordinator=MINIATURE_INFERENCE;
 - execution_owner и execution_mode;
@@ -127,7 +128,7 @@ src/super_capabilities/media.py реализует FFmpegMediaAdapter, кото�
 - C001 — bounded read-only repository map.
 - C002 — точное получение AGENTS.md / CONTRIBUTING.md для выбранной области.
 - C004 — lexical symbol provenance с line numbers.
-- U001 — ContextCard, текстовый capture, выбранный файл/папка, ActionRequest, annotation, agent slug и TaskProposal.
+- U001 — ContextCard, текстовый capture, выбранный файл/папка, ActionRequest, annotation, agent slug, TaskProposal и parent card/run lineage для продолжения работы.
 - Локальные FFmpeg operations: MP4 transcode, 9:16, WAV extraction, trim.
 - Python CLI для repo inspection и local media operations.
 - Unit tests используют временные файлы и синтетическое видео; никаких удалённых вызовов или GPU.
