@@ -20,6 +20,20 @@
       "notes": "Bounded read-only file inventory and file classification."
     },
     {
+      "capability_id": "C003",
+      "version": "0.1.0",
+      "title": "Python entrypoint import trace",
+      "implementation_status": "IMPLEMENTED_LOCAL",
+      "risk_class": "READ_ONLY",
+      "execution_owner": "SUPER_CODING_WORKER",
+      "run_mode": "FIXTURE",
+      "source_module": "super_capabilities.runner",
+      "acceptance_tests": [
+        "tests/test_entrypoint_trace.py"
+      ],
+      "notes": "Static Python AST import closure and call-site inventory from one entrypoint; never executes code, fetches external imports or claims a proven runtime call graph."
+    },
+    {
       "capability_id": "C002",
       "version": "0.1.0",
       "title": "Instruction discovery",
@@ -174,6 +188,7 @@
       "capabilities": [
         "C001",
         "C002",
+        "C003",
         "C004",
         "C005"
       ],

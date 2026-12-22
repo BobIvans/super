@@ -6,6 +6,7 @@ write into the target workspace, or request GPU resources.
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import os
@@ -402,8 +403,183 @@ def _symbol_impact(reader: WorkspaceReader, config: RunConfig) -> dict[str, Any]
     }
 
 
+def _entrypoint_trace(reader: WorkspaceReader, config: RunConfig) -> dict[str, Any]:
+    """Trace a Python entrypoint's bounded local import closure without execution."""
+    entry = reader.resolve_target(config.target_path)
+    if not entry.is_file() or entry.suffix.lower() not in {".py", ".pyi"}:
+        raise ConfigurationError("C003 target_path must identify a Python source file")
+
+    all_paths, truncated = reader.files()
+    python_paths = [p for p in all_paths if p.suffix.lower() in {".py", ".pyi"}]
+    module_index: dict[str, Path] = {}
+    for path in python_paths:
+        relative = Path(reader.relative(path))
+        module_parts = list(relative.with_suffix("").parts)
+        if module_parts and module_parts[-1] == "__init__":
+            module_parts.pop()
+        if module_parts:
+            module_index[".".join(module_parts)] = path
+
+    def module_name(path: Path) -> str:
+        relative = Path(reader.relative(path))
+        parts = list(relative.with_suffix("").parts)
+        if parts and parts[-1] == "__init__":
+            parts.pop()
+        return ".".join(parts)
+
+    def relative_module(path: Path, module: str, level: int) -> str:
+        if level <= 0:
+            return module
+        package = module_name(path).split(".") if module_name(path) else []
+        if path.name != "__init__.py" and package:
+            package = package[:-1]
+        keep = max(0, len(package) - level + 1)
+        return ".".join(package[:keep] + (module.split(".") if module else []))
+
+    def call_name(node: ast.AST) -> str:
+        if isinstance(node, ast.Name):
+            return node.id
+        if isinstance(node, ast.Attribute):
+            prefix = call_name(node.value)
+            return f"{prefix}.{node.attr}" if prefix else node.attr
+        return type(node).__name__
+
+    boundary_prefixes = (
+        "subprocess.", "socket.", "requests.", "httpx.", "urllib.",
+        "multiprocessing.", "ctypes.", "importlib.",
+    )
+    boundary_exact = {"eval", "exec", "compile", "open", "__import__"}
+    visited: set[Path] = set()
+    queue: list[tuple[Path, int]] = [(entry, 0)]
+    traced_modules: list[dict[str, Any]] = []
+    skipped: list[dict[str, str]] = []
+    unresolved_local_imports: list[dict[str, Any]] = []
+    runtime_boundaries: list[dict[str, Any]] = []
+    depth_limit_reached = False
+    module_limit_reached = False
+    max_depth = 8
+
+    while queue:
+        path, depth = queue.pop(0)
+        if path in visited:
+            continue
+        visited.add(path)
+        relative = reader.relative(path)
+        if len(traced_modules) >= config.max_files:
+            module_limit_reached = True
+            break
+        try:
+            if path.is_symlink() or path.stat().st_size > config.max_file_bytes:
+                skipped.append({"path": relative, "reason": "symlink or file exceeds size limit"})
+                continue
+            with path.open("rb") as handle:
+                raw = handle.read(config.max_file_bytes + 1)
+            if len(raw) > config.max_file_bytes:
+                skipped.append({"path": relative, "reason": "file grew beyond size limit"})
+                continue
+            source = raw.decode("utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            skipped.append({"path": relative, "reason": "unreadable or non-UTF-8"})
+            continue
+
+        digest = _sha256(raw)
+        try:
+            tree = ast.parse(source, filename=relative)
+        except SyntaxError as exc:
+            skipped.append({"path": relative, "reason": f"syntax error at line {exc.lineno or 0}"})
+            continue
+
+        imports: list[dict[str, Any]] = []
+        calls: list[dict[str, Any]] = []
+        internal_targets: set[Path] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    resolved = module_index.get(alias.name)
+                    imports.append({
+                        "line": node.lineno, "module": alias.name, "kind": "import",
+                        "resolution": "INTERNAL" if resolved else "EXTERNAL_OR_UNRESOLVED",
+                        "target_path": reader.relative(resolved) if resolved else None,
+                    })
+                    if resolved:
+                        internal_targets.add(resolved)
+            elif isinstance(node, ast.ImportFrom):
+                resolved_module = relative_module(path, node.module or "", node.level)
+                candidates = [resolved_module] if resolved_module else []
+                candidates.extend(
+                    f"{resolved_module}.{alias.name}"
+                    for alias in node.names if alias.name != "*"
+                )
+                resolved = next((module_index[name] for name in candidates if name in module_index), None)
+                imports.append({
+                    "line": node.lineno, "module": "." * node.level + (node.module or ""),
+                    "kind": "from_import", "resolution": "INTERNAL" if resolved else "EXTERNAL_OR_UNRESOLVED",
+                    "target_path": reader.relative(resolved) if resolved else None,
+                })
+                if resolved:
+                    internal_targets.add(resolved)
+                elif node.level:
+                    unresolved_local_imports.append({
+                        "path": relative, "line": node.lineno,
+                        "module": "." * node.level + (node.module or ""),
+                    })
+            elif isinstance(node, ast.Call):
+                name = call_name(node.func)
+                calls.append({"line": node.lineno, "call": name})
+                if (
+                    name in boundary_exact or name.startswith(boundary_prefixes)
+                    or name in {"os.system", "os.popen", "asyncio.create_subprocess_exec", "asyncio.create_subprocess_shell"}
+                ):
+                    runtime_boundaries.append({
+                        "path": relative, "line": node.lineno,
+                        "call": name, "risk": "RUNTIME_BOUNDARY_REQUIRES_REVIEW",
+                    })
+
+        traced_modules.append({
+            "path": relative, "module": module_name(path), "sha256": digest, "depth": depth,
+            "imports": sorted(imports, key=lambda x: (x["line"], x["module"])),
+            "calls": sorted(calls, key=lambda x: (x["line"], x["call"])),
+            "internal_import_count": len(internal_targets),
+        })
+        if depth >= max_depth and internal_targets:
+            depth_limit_reached = True
+            continue
+        for target in sorted(internal_targets, key=lambda p: reader.relative(p)):
+            if target not in visited:
+                queue.append((target, depth + 1))
+
+    incomplete = (
+        truncated or bool(skipped) or depth_limit_reached or module_limit_reached
+        or bool(unresolved_local_imports)
+    )
+    return {
+        "entrypoint": reader.relative(entry),
+        "modules": traced_modules,
+        "summary": {
+            "modules_traced": len(traced_modules),
+            "internal_import_edges": sum(x["internal_import_count"] for x in traced_modules),
+            "call_sites": sum(len(x["calls"]) for x in traced_modules),
+            "runtime_boundary_count": len(runtime_boundaries),
+        },
+        "runtime_boundaries": runtime_boundaries,
+        "unresolved_local_imports": unresolved_local_imports,
+        "scan": {
+            "truncated": truncated, "skipped": skipped,
+            "depth_limit_reached": depth_limit_reached,
+            "module_limit_reached": module_limit_reached,
+            "complete": not incomplete, "read_only": True, "executed_code": False,
+        },
+        "note": (
+            "Static Python AST import closure and call-site inventory only. "
+            "Imports may be dynamic or platform-conditional; call sites are not "
+            "a proven runtime call graph. External/unresolved imports are not fetched."
+        ),
+    }
+
+
 HANDLERS: dict[str, Callable[[WorkspaceReader, RunConfig], dict[str, Any]]] = {
     "C001": _repository_map,
+    "C003": _entrypoint_trace,
     "C002": _instruction_documents,
     "C004": _symbol_provenance,
     "C005": _symbol_impact,
@@ -430,6 +606,7 @@ class CapabilityRunner:
         incomplete = bool(output.get("truncated")) or bool(output.get("skipped")) or bool(
             output.get("skipped_unreadable_or_large_files")
             or output.get("match_limit_reached")
+            or output.get("scan", {}).get("skipped")
             or output.get("scan", {}).get("truncated")
             or output.get("scan", {}).get("skipped_file_count")
             or output.get("scan", {}).get("match_limit_reached")
