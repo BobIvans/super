@@ -53,6 +53,9 @@ def handle_message(raw: Any) -> dict[str, Any]:
         raise NativeHostError("annotation must contain 1..20,000 characters")
     target_agent = raw["targetAgent"]
     output_language = raw["outputLanguage"]
+    capture_mode = raw["captureMode"]
+    if capture_mode not in {"selection", "visible"}:
+        raise NativeHostError("captureMode must be selection or visible")
     if not isinstance(target_agent, str) or len(target_agent) > 64:
         raise NativeHostError("targetAgent must be a short agent profile name")
     if not isinstance(output_language, str) or len(output_language) > 32:
@@ -65,7 +68,12 @@ def handle_message(raw: Any) -> dict[str, Any]:
     unit = UniversalContextUnit(max_text_bytes=MAX_CONTEXT_BYTES)
     card = unit.capture_text(
         content, title=title, source_kind=SourceKind.BROWSER_SELECTION,
-        source_uri=source_url, source_label="Chrome active-tab user selection",
+        source_uri=source_url,
+        source_label=(
+            "Chrome active-tab user selection"
+            if capture_mode == "selection"
+            else "Chrome active-tab visible page text"
+        ),
     )
     proposal = unit.prepare_action(
         card,
