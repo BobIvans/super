@@ -23,4 +23,6 @@ A hardware-aware inference and agent-swarm infrastructure project targeting one 
 
 Architecture is provisional. No candidate becomes selected without compatibility evidence and a reproducible test on the target hardware/model combination.
 
+- [Universal Context & Action Unit (RU)](docs/architecture/UNIVERSAL_CONTEXT_ACTION_UNIT_RU.md) — local-first thought/text/code/file/audio/video/process-export/agent-output intake, annotations, action proposals and local FFmpeg media operations.
+- [Capability Lab executable MVP](docs/implementation/CAPABILITY_LAB_MVP.md) — implemented C001/C002/C004/U001 subset, CLI examples, tests and safety boundaries.
 - [Krypton voice-driven Creator, Growth and secure Commerce guide (RU)](docs/strategy/KRYPTON_VOICE_DRIVEN_CREATOR_GROWTH_AND_COMMERCE_RU.md) — voice/PC control across all three repositories, RU/EN music and content workflows, rights-aware TikTok/YouTube/Instagram ads, clothing dropshipping safeguards and read-only Web3 security boundaries.
