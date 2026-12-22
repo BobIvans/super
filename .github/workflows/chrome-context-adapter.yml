@@ -45,5 +45,21 @@ jobs:
           node --check integrations/chrome/krypton-mv3/service-worker.js
           node --check integrations/chrome/krypton-mv3/sidepanel.js
           node -e "JSON.parse(require('node:fs').readFileSync('integrations/chrome/krypton-mv3/manifest.json', 'utf8'))"
+      - name: Parse Windows Native Messaging scripts
+        shell: pwsh
+        run: |
+          $files = @(
+            "scripts/build_krypton_native_host.ps1",
+            "scripts/install_krypton_native_host.ps1"
+          )
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_.Message }
+              exit 1
+            }
+          }
       - name: Whitespace check
         run: git diff --check
