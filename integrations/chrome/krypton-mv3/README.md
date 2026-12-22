@@ -7,7 +7,7 @@
 - Opens a Chrome side panel from the toolbar action.
 - Captures either the current text selection or visible page text only after the user presses the corresponding button.
 - Strips URL credentials, query strings and fragments before storing page provenance.
-- Persists a bounded local outbox in chrome.storage.local and can export the selected ContextCard draft as JSON.
+- Persists a bounded local outbox in chrome.storage.local and can export the selected ContextCard draft as JSON. Browser extension storage is not encrypted by this feature; never select passwords, API keys, wallet secrets or personal data you do not intend to retain.
 - When the optional Native Messaging host is installed, calls the existing SUPER UniversalContextUnit and prepares a TaskProposal.
 - Shows YES / EDIT / NO typed local decisions on a prepared proposal.
 
