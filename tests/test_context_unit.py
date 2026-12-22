@@ -85,6 +85,19 @@ class UniversalContextUnitTests(unittest.TestCase):
         with self.assertRaises(ContextUnitError):
             self.unit.prepare_action(card, ActionRequest("different", ActionKind.SUMMARIZE))
 
+    def test_agent_output_can_continue_from_parent_card_and_run(self) -> None:
+        parent = self.unit.capture_text("Original idea")
+        agent_output = self.unit.capture_text(
+            "First agent result", source_kind=SourceKind.AGENT_OUTPUT,
+            parent_card_id=parent.card_id, parent_run_id="run_123",
+        )
+        proposal = self.unit.prepare_action(
+            agent_output,
+            ActionRequest(agent_output.card_id, ActionKind.CONTINUE, annotation="Add a second angle", target_agent="research"),
+        )
+        self.assertEqual(proposal.parent_card_id, parent.card_id)
+        self.assertEqual(proposal.parent_run_id, "run_123")
+
     def test_invalid_agent_shell_string_is_rejected(self) -> None:
         with self.assertRaises(ContextUnitError):
             ActionRequest("ctx_1", ActionKind.CUSTOM, target_agent="video; rm -rf /")
