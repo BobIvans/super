@@ -18,7 +18,7 @@ MAX_FRAME_BYTES = 256 * 1024
 MAX_CONTEXT_BYTES = 80_000
 _ALLOWED_KEYS = {
     "type", "content", "title", "sourceUrl", "action", "annotation",
-    "targetAgent", "outputLanguage",
+    "targetAgent", "outputLanguage", "captureMode",
 }
 
 
