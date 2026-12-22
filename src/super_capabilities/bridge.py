@@ -101,7 +101,7 @@ def validate_task_spec(raw: Any) -> dict[str, Any]:
     symbol = raw["symbol"]
     if capability in {"C004", "C005"}:
         if not isinstance(symbol, str) or not symbol.isidentifier():
-            raise BridgeError("C004/C005 require a valid identifier in symbol")
+            raise BridgeError("C004 or C005 requires a valid identifier in symbol")
     elif symbol is not None:
         raise BridgeError("symbol is only valid for C004/C005")
 

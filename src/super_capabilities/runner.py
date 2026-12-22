@@ -430,6 +430,7 @@ class CapabilityRunner:
         incomplete = bool(output.get("truncated")) or bool(output.get("skipped")) or bool(
             output.get("skipped_unreadable_or_large_files")
             or output.get("match_limit_reached")
+            or output.get("scan", {}).get("truncated")
             or output.get("scan", {}).get("skipped_file_count")
             or output.get("scan", {}).get("match_limit_reached")
             or output.get("scan", {}).get("per_file_match_limit_reached")
