@@ -107,7 +107,7 @@ def _safe_uri(value: str | None) -> str | None:
 
 def _classify(path: Path, source_kind: SourceKind) -> AssetKind:
     suffix = path.suffix.lower()
-    if source_kind == SourceKind.APP_EXPORT and suffix in {".log", ".trace", ".jsonl", ".etl", ".dmp"}:
+    if source_kind == SourceKind.APP_EXPORT and suffix in {".log", ".trace", ".jsonl", ".etl"}:
         return AssetKind.PROCESS_EXPORT
     if suffix in _VIDEO:
         return AssetKind.VIDEO
@@ -135,6 +135,8 @@ class ContextCard:
     text_content: str | None = None
     source_uri: str | None = None
     source_label: str | None = None
+    parent_card_id: str | None = None
+    parent_run_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
@@ -182,6 +184,8 @@ class TaskProposal:
     annotation: str
     custom_instruction: str | None
     output_language: str | None
+    parent_card_id: str | None
+    parent_run_id: str | None
     coordinator: str
     execution_owner: str
     execution_mode: str
@@ -212,6 +216,8 @@ class UniversalContextUnit:
         source_kind: SourceKind = SourceKind.TEXT_SELECTION,
         source_uri: str | None = None,
         source_label: str | None = None,
+        parent_card_id: str | None = None,
+        parent_run_id: str | None = None,
     ) -> ContextCard:
         if not isinstance(content, str) or not content.strip():
             raise ContextUnitError("selected text cannot be empty")
@@ -222,6 +228,10 @@ class UniversalContextUnit:
             raise ContextUnitError("selected text exceeds max_text_bytes")
         if not isinstance(title, str) or not title.strip() or len(title) > 300:
             raise ContextUnitError("title must contain 1..300 characters")
+        if parent_card_id is not None and (not isinstance(parent_card_id, str) or not re.fullmatch(r"ctx_[a-f0-9]{32}", parent_card_id)):
+            raise ContextUnitError("parent_card_id must reference a ContextCard ID")
+        if parent_run_id is not None and (not isinstance(parent_run_id, str) or not 1 <= len(parent_run_id) <= 128):
+            raise ContextUnitError("parent_run_id must contain 1..128 characters")
         return ContextCard(
             card_id=f"ctx_{uuid.uuid4().hex}",
             asset_kind=AssetKind.TEXT,
@@ -233,6 +243,8 @@ class UniversalContextUnit:
             text_content=content,
             source_uri=_safe_uri(source_uri),
             source_label=source_label[:200] if isinstance(source_label, str) else None,
+            parent_card_id=parent_card_id,
+            parent_run_id=parent_run_id,
         )
 
     def capture_file(
@@ -242,6 +254,8 @@ class UniversalContextUnit:
         *,
         source_kind: SourceKind = SourceKind.FILE_PICKER,
         source_uri: str | None = None,
+        parent_card_id: str | None = None,
+        parent_run_id: str | None = None,
     ) -> ContextCard:
         if not isinstance(workspace, Path):
             workspace = Path(workspace)
@@ -264,6 +278,10 @@ class UniversalContextUnit:
         size = path.stat().st_size
         if size > self.max_asset_bytes:
             raise ContextUnitError("asset exceeds max_asset_bytes")
+        if parent_card_id is not None and (not isinstance(parent_card_id, str) or not re.fullmatch(r"ctx_[a-f0-9]{32}", parent_card_id)):
+            raise ContextUnitError("parent_card_id must reference a ContextCard ID")
+        if parent_run_id is not None and (not isinstance(parent_run_id, str) or not 1 <= len(parent_run_id) <= 128):
+            raise ContextUnitError("parent_run_id must contain 1..128 characters")
         digest = _sha256_file(path)
         kind = _classify(path, source_kind)
         return ContextCard(
@@ -277,6 +295,8 @@ class UniversalContextUnit:
             relative_path=path.relative_to(root).as_posix(),
             source_uri=_safe_uri(source_uri),
             source_label=f"local:{path.name}",
+            parent_card_id=parent_card_id,
+            parent_run_id=parent_run_id,
         )
 
     def capture_folder(
@@ -338,6 +358,8 @@ class UniversalContextUnit:
             annotation=request.annotation,
             custom_instruction=request.custom_instruction,
             output_language=request.output_language,
+            parent_card_id=card.parent_card_id,
+            parent_run_id=card.parent_run_id,
             coordinator="MINIATURE_INFERENCE",
             execution_owner=owner,
             execution_mode=mode,
