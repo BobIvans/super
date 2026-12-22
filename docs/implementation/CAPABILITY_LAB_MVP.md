@@ -44,6 +44,7 @@ Run tests:
 
 - 13 tests passed for the new Universal Context & Action Unit and FFmpeg adapter using temporary fixtures and a synthetic video/audio clip.
 - CLI help/argument registration smoke check passed.
+- A real local CLI smoke run converted a generated test clip into 1080×1920 vertical MP4 and returned a PASS receipt.
 - New context-card and task-proposal schema files parsed as valid JSON.
 - These local tests do not establish Windows packaging, Chrome integration, desktop capture, model quality, GPU compatibility or production readiness. CI/GitHub Actions results are reported separately.
 
