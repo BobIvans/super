@@ -91,6 +91,20 @@
       "notes": "Compares two pre-exported C001 inventories with repository and commit SHA identity. File-level SHA comparison only; no Git/network access and no semantic diff claim."
     },
     {
+      "capability_id": "C007",
+      "version": "0.1.0",
+      "title": "Feature history timeline reconstruction",
+      "implementation_status": "IMPLEMENTED_LOCAL",
+      "risk_class": "READ_ONLY",
+      "execution_owner": "SUPER_CODING_WORKER",
+      "run_mode": "FIXTURE",
+      "source_module": "super_capabilities.runner",
+      "acceptance_tests": [
+        "tests/test_feature_history.py"
+      ],
+      "notes": "Orders and cross-references a bounded user-supplied commit/PR/issue/decision export. No GitHub fetch and source authenticity remains unverified."
+    },
+    {
       "capability_id": "U001",
       "version": "0.1.0",
       "title": "Universal Context & Action Unit",
@@ -205,7 +219,8 @@
         "C003",
         "C004",
         "C005",
-        "C006"
+        "C006",
+        "C007"
       ],
       "execution_modes": [
         "LOCAL_FIXTURE",
