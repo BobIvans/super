@@ -120,7 +120,7 @@ class FFmpegMediaAdapter:
 
     def _probe(self, source: Path, timeout: int) -> dict[str, Any]:
         command = [
-            self.ffprobe, "-v", "error", "-show_entries",
+            self.ffprobe, "-protocol_whitelist", "file,pipe", "-v", "error", "-show_entries",
             "format=duration,size:stream=codec_type,width,height", "-of", "json", str(source),
         ]
         try:
@@ -161,6 +161,12 @@ class FFmpegMediaAdapter:
 
         metadata = self._probe(source, job.timeout_seconds)
         streams = metadata.get("streams", [])
+        try:
+            duration = float(metadata.get("format", {}).get("duration", 0) or 0)
+        except (TypeError, ValueError):
+            duration = 0
+        if duration > 6 * 60 * 60:
+            raise ContextUnitError("media longer than six hours is outside this adapter's initial bound")
         has_audio = any(item.get("codec_type") == "audio" for item in streams)
         has_video = any(item.get("codec_type") == "video" for item in streams)
         if job.operation != MediaOperation.EXTRACT_AUDIO_WAV and not has_video:
@@ -168,7 +174,7 @@ class FFmpegMediaAdapter:
         if job.operation == MediaOperation.EXTRACT_AUDIO_WAV and not has_audio:
             raise ContextUnitError("selected media has no audio stream")
 
-        command = [self.ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "error", "-y" if job.overwrite else "-n"]
+        command = [self.ffmpeg, "-hide_banner", "-nostdin", "-protocol_whitelist", "file,pipe", "-loglevel", "error", "-y" if job.overwrite else "-n"]
         if job.operation == MediaOperation.TRIM:
             command.extend(["-ss", str(job.start_seconds), "-to", str(job.end_seconds)])
         command.extend(["-i", str(source)])
@@ -198,7 +204,7 @@ class FFmpegMediaAdapter:
         except subprocess.TimeoutExpired as exc:
             output.unlink(missing_ok=True)
             raise MediaAdapterError("ffmpeg timed out; partial output was removed") from exc
-        if result.returncode != 0 or not output.is_file() or output.stat().st_size == 0:
+        if result.returncode != 0 or not output.is_file() or output.stat().st_size == 0 or output.stat().st_size > self.MAX_INPUT_BYTES:
             output.unlink(missing_ok=True)
             detail = (result.stderr or "ffmpeg did not create an output file")[-2000:]
             raise MediaAdapterError(detail)
