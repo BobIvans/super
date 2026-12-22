@@ -899,12 +899,178 @@ def _duplicate_implementations(reader: WorkspaceReader, config: RunConfig) -> di
     }
 
 
+def _python_dependency_map(reader: WorkspaceReader, config: RunConfig) -> dict[str, Any]:
+    """Build a bounded static Python import graph for the selected path subtree."""
+    base = reader.resolve_target(config.target_path)
+    paths, truncated = reader.files(base)
+    python_paths = [p for p in paths if p.suffix.lower() in {".py", ".pyi"}]
+    module_index: dict[str, Path] = {}
+    for path in python_paths:
+        parts = list(Path(reader.relative(path)).with_suffix("").parts)
+        if parts and parts[-1] == "__init__":
+            parts.pop()
+        if parts:
+            module_index[".".join(parts)] = path
+
+    def module_name(path: Path) -> str:
+        parts = list(Path(reader.relative(path)).with_suffix("").parts)
+        if parts and parts[-1] == "__init__":
+            parts.pop()
+        return ".".join(parts)
+
+    def relative_module(path: Path, module: str, level: int) -> str:
+        if level <= 0:
+            return module
+        package = module_name(path).split(".") if module_name(path) else []
+        if path.name != "__init__.py" and package:
+            package = package[:-1]
+        keep = max(0, len(package) - level + 1)
+        return ".".join(package[:keep] + (module.split(".") if module else []))
+
+    nodes: dict[str, dict[str, Any]] = {}
+    adjacency: dict[str, set[str]] = {}
+    external_imports: list[dict[str, Any]] = []
+    unresolved_relative: list[dict[str, Any]] = []
+    skipped: list[dict[str, str]] = []
+
+    for path in python_paths:
+        relative = reader.relative(path)
+        try:
+            if path.is_symlink() or path.stat().st_size > config.max_file_bytes:
+                skipped.append({"path": relative, "reason": "symlink or file exceeds size limit"})
+                continue
+            with path.open("rb") as handle:
+                raw = handle.read(config.max_file_bytes + 1)
+            if len(raw) > config.max_file_bytes:
+                skipped.append({"path": relative, "reason": "file grew beyond size limit"})
+                continue
+            source = raw.decode("utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            skipped.append({"path": relative, "reason": "unreadable or non-UTF-8"})
+            continue
+        try:
+            tree = ast.parse(source, filename=relative)
+        except SyntaxError as exc:
+            skipped.append({"path": relative, "reason": f"syntax error at line {exc.lineno or 0}"})
+            continue
+
+        name = module_name(path)
+        digest = _sha256(raw)
+        nodes[relative] = {"path": relative, "module": name, "sha256": digest}
+        adjacency.setdefault(relative, set())
+        for node in ast.walk(tree):
+            candidates: list[str] = []
+            module_text = ""
+            is_relative = False
+            line = getattr(node, "lineno", 1)
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    module_text = alias.name
+                    candidates = [module_text]
+                    target = next((module_index[item] for item in candidates if item in module_index), None)
+                    if target is not None:
+                        adjacency[relative].add(reader.relative(target))
+                    else:
+                        external_imports.append({"path": relative, "line": line, "module": module_text})
+            elif isinstance(node, ast.ImportFrom):
+                module_text = "." * node.level + (node.module or "")
+                is_relative = node.level > 0
+                resolved_module = relative_module(path, node.module or "", node.level)
+                # Prefer a matching submodule for forms such as
+                # "from package import child". Resolving the package itself
+                # first hides the dependency edge when child is a local module.
+                child_modules = [
+                    f"{resolved_module}.{alias.name}"
+                    for alias in node.names
+                    if alias.name != "*" and resolved_module
+                ]
+                candidates = child_modules + ([resolved_module] if resolved_module else [])
+                target = next((module_index[item] for item in candidates if item in module_index), None)
+                if target is not None:
+                    adjacency[relative].add(reader.relative(target))
+                elif is_relative:
+                    unresolved_relative.append({"path": relative, "line": line, "module": module_text})
+                else:
+                    external_imports.append({"path": relative, "line": line, "module": module_text})
+
+    # Kosaraju SCC: iterative traversal avoids recursion limits on large trees.
+    graph = {node: {target for target in targets if target in nodes} for node, targets in adjacency.items()}
+    reverse: dict[str, set[str]] = {node: set() for node in graph}
+    for node, targets in graph.items():
+        for target in targets:
+            reverse.setdefault(target, set()).add(node)
+    seen: set[str] = set()
+    order: list[str] = []
+    for start in sorted(graph):
+        if start in seen:
+            continue
+        stack: list[tuple[str, bool]] = [(start, False)]
+        while stack:
+            node, expanded = stack.pop()
+            if expanded:
+                order.append(node)
+                continue
+            if node in seen:
+                continue
+            seen.add(node)
+            stack.append((node, True))
+            for neighbor in sorted(graph.get(node, ()), reverse=True):
+                if neighbor not in seen:
+                    stack.append((neighbor, False))
+    assigned: set[str] = set()
+    cycles: list[list[str]] = []
+    for start in reversed(order):
+        if start in assigned:
+            continue
+        component: list[str] = []
+        stack = [start]
+        assigned.add(start)
+        while stack:
+            node = stack.pop()
+            component.append(node)
+            for neighbor in sorted(reverse.get(node, ()), reverse=True):
+                if neighbor not in assigned:
+                    assigned.add(neighbor)
+                    stack.append(neighbor)
+        if len(component) > 1 or (component and component[0] in graph.get(component[0], set())):
+            cycles.append(sorted(component))
+
+    edges = [
+        {"from": node, "to": target}
+        for node in sorted(graph) for target in sorted(graph[node])
+    ]
+    incomplete = truncated or bool(skipped) or bool(unresolved_relative) or len(nodes) < len(python_paths)
+    return {
+        "target_path": config.target_path,
+        "nodes": [nodes[key] for key in sorted(nodes)],
+        "edges": edges,
+        "external_imports": sorted(external_imports, key=lambda x: (x["path"], x["line"], x["module"])),
+        "unresolved_relative_imports": unresolved_relative,
+        "cycles": cycles,
+        "summary": {
+            "python_modules": len(nodes), "internal_edges": len(edges),
+            "external_imports": len(external_imports), "cycle_groups": len(cycles),
+        },
+        "scan": {
+            "truncated": truncated, "skipped": skipped,
+            "complete": not incomplete, "read_only": True, "network_access": False,
+        },
+        "note": (
+            "Static Python import map limited to the selected path subtree. "
+            "Dynamic imports, plugin loading and runtime dependency injection may be missed. "
+            "For from-package imports, a matching local child module is preferred over a package-level symbol. "
+            "External imports are labels only and are never fetched or installed."
+        ),
+    }
+
+
 HANDLERS: dict[str, Callable[[WorkspaceReader, RunConfig], dict[str, Any]]] = {
     "C001": _repository_map,
     "C003": _entrypoint_trace,
     "C006": _compare_inventory_snapshots,
     "C007": _feature_history,
     "C008": _duplicate_implementations,
+    "C009": _python_dependency_map,
     "C002": _instruction_documents,
     "C004": _symbol_provenance,
     "C005": _symbol_impact,
