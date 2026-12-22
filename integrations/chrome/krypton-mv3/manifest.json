@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Krypton Selected Context",
+  "version": "0.1.0",
+  "description": "Explicitly capture selected text or visible text from the active tab and prepare a local task proposal.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "sidePanel",
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "action": {
+    "default_title": "Open Krypton Context"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
+}
