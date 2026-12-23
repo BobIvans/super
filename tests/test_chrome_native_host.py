@@ -67,7 +67,6 @@ class ChromeNativeHostTests(unittest.TestCase):
         with self.assertRaisesRegex(NativeHostError, "80,000"):
             handle_message(message)
 
-
     def test_proposal_uses_edited_preview_and_persists_its_digest(self) -> None:
         root = Path(__file__).resolve().parents[1]
         script = (root / "integrations/chrome/krypton-mv3/sidepanel.js").read_text(
@@ -86,6 +85,25 @@ class ChromeNativeHostTests(unittest.TestCase):
             proposal.index("chrome.runtime.sendNativeMessage"),
         )
         self.assertIn("edit above to redact before proposal", script)
+
+    def test_export_uses_edited_preview_and_persists_its_digest_before_download(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        script = (root / "integrations/chrome/krypton-mv3/sidepanel.js").read_text(
+            encoding="utf-8"
+        )
+        start = script.index("async function exportContext()")
+        end = script.index("async function clearOutbox", start)
+        export = script[start:end]
+
+        self.assertIn('const content = el("source-text").value;', export)
+        self.assertIn("text: content", export)
+        self.assertIn("contentSha256: await sha256(content)", export)
+        self.assertIn("contentEdited: content !== currentRecord.text", export)
+        self.assertIn("new TextEncoder().encode(content).length > 80_000", export)
+        self.assertLess(
+            export.index("await updateCurrentRecord("),
+            export.index("const blob = new Blob("),
+        )
 
     def test_native_messaging_frame_round_trip(self) -> None:
         payload = valid_message()
