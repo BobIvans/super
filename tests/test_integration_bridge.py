@@ -152,6 +152,24 @@ class IntegrationBridgeTests(unittest.TestCase):
         self.assertIn(
             "not a language-aware call graph or coverage proof", bridge_doc
         )
+        authority_doc = (
+            Path(__file__).resolve().parents[1]
+            / "docs"
+            / "integrations"
+            / "KRYPTON_AUTHORITY_HANDOFF.md"
+        ).read_text(encoding="utf-8")
+        self.assertIn(
+            "**Current admitted SUPER capabilities:** C001 / C002 / C004 / C005, local and read-only.",
+            authority_doc,
+        )
+        self.assertIn(
+            "accepts only C001/C002/C004/C005 as local read-only capabilities",
+            authority_doc,
+        )
+        self.assertIn(
+            "must not accept `PATCH_PROPOSE` or `WORKTREE_WRITE`",
+            authority_doc,
+        )
 
     def test_tampered_context_capsule_is_rejected(self) -> None:
         bundle = json.loads(self.capsule_path.read_text(encoding="utf-8"))
