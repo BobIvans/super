@@ -68,7 +68,8 @@ async function activeTabCapture(mode) {
   el("source-text").value = currentRecord.text;
   el("capture-meta").textContent =
     "Captured " + currentRecord.text.length + " chars · SHA-256 " + currentRecord.contentSha256.slice(0, 16) +
-    (currentRecord.truncated ? " · truncated at 20,000 chars" : "") + " · stored in this extension only";
+    (currentRecord.truncated ? " · truncated at 20,000 chars" : "") +
+    " · stored in this extension only · edit above to redact before proposal";
   el("proposal-output").textContent = "Context saved locally. Prepare a TaskProposal when the native host is installed.";
   el("decision-status").textContent = "No decision recorded.";
 }
@@ -90,10 +91,21 @@ async function prepareProposal() {
   if (!currentRecord) throw new Error("Capture selected text or visible page text first.");
   const action = el("action-kind").value;
   const annotation = el("annotation").value.trim();
+  const content = el("source-text").value;
   if (!annotation) throw new Error("Add an instruction before preparing the proposal.");
+  if (!content.trim()) throw new Error("The edited preview is empty.");
+  if (content.length > MAX_TEXT_CHARS || new TextEncoder().encode(content).length > 80_000) {
+    throw new Error("Edited preview exceeds the local context size limit.");
+  }
+  const originalContent = currentRecord.text;
+  await updateCurrentRecord({
+    text: content,
+    contentSha256: await sha256(content),
+    contentEdited: content !== originalContent,
+  });
   const message = {
     type: "CAPTURE_AND_PROPOSE",
-    content: currentRecord.text,
+    content,
     title: currentRecord.title,
     sourceUrl: currentRecord.url,
     captureMode: currentRecord.sourceKind === "BROWSER_SELECTION" ? "selection" : "visible",
