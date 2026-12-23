@@ -169,6 +169,16 @@ async function recordDecision(choice) {
 
 async function exportContext() {
   if (!currentRecord) throw new Error("Capture context before exporting.");
+  const content = el("source-text").value;
+  if (!content.trim()) throw new Error("The edited preview is empty.");
+  if (content.length > MAX_TEXT_CHARS || new TextEncoder().encode(content).length > 80_000) {
+    throw new Error("Edited preview exceeds the local context size limit.");
+  }
+  await updateCurrentRecord({
+    text: content,
+    contentSha256: await sha256(content),
+    contentEdited: content !== currentRecord.text,
+  });
   const blob = new Blob([JSON.stringify(currentRecord, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
