@@ -198,3 +198,16 @@ test("proposal preparation persists only the redacted preview when the native ho
   assert.notEqual(saved.text, "selected context");
   assert.match(panel.element("proposal-output").textContent, /Native host not installed or not reachable/i);
 });
+
+
+test("manifest remains least-privilege for selected-context capture", async () => {
+  const manifestUrl = new URL("../../integrations/chrome/krypton-mv3/manifest.json", import.meta.url);
+  const manifest = JSON.parse(await readFile(manifestUrl, "utf8"));
+  assert.equal(manifest.manifest_version, 3);
+  assert.deepEqual([...manifest.permissions].sort(), [
+    "activeTab", "nativeMessaging", "scripting", "sidePanel", "storage"
+  ].sort());
+  assert.equal(manifest.host_permissions, undefined);
+  assert.equal(manifest.optional_host_permissions, undefined);
+  assert.equal(manifest.content_scripts, undefined);
+});
