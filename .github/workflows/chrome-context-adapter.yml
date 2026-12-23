@@ -7,6 +7,7 @@ on:
       - "integrations/hermes/**"
       - "src/super_capabilities/native_host.py"
       - "tests/test_chrome_native_host.py"
+      - "tests/chrome/sidepanel-export.test.mjs"
       - "scripts/krypton_native_host_entry.py"
       - "scripts/build_krypton_native_host.ps1"
       - "scripts/install_krypton_native_host.ps1"
@@ -40,6 +41,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Test Chrome sidepanel export behavior
+        run: node --test tests/chrome/sidepanel-export.test.mjs
       - name: Validate Chrome extension JavaScript and manifest
         run: |
           node --check integrations/chrome/krypton-mv3/service-worker.js
