@@ -176,3 +176,25 @@ test("export rejects an empty edited preview without creating a download", async
   assert.equal(panel.clickedAnchor, null);
   assert.match(panel.element("decision-status").textContent, /edited preview is empty/i);
 });
+
+
+test("proposal preparation persists only the redacted preview when the native host is unavailable", async () => {
+  const panel = await captureContext("https://example.test/docs");
+  const edited = "redacted proposal context";
+  panel.element("source-text").value = edited;
+  panel.element("annotation").value = "Prepare a local proposal only";
+  panel.element("action-kind").value = "APP_BUILDER";
+
+  await panel.element("prepare-proposal").handlers.click();
+
+  const saved = panel.storage[STORAGE_KEY][0];
+  assert.equal(saved.text, edited);
+  assert.equal(saved.contentSha256, sha256(edited));
+  assert.equal(saved.localStatus, "SAVED_AFTER_USER_ACTION");
+  assert.equal(saved.proposalStatus, "BLOCKED_NATIVE_HOST_NOT_CONNECTED");
+  assert.equal(saved.annotation, "Prepare a local proposal only");
+  assert.equal(saved.requestedAction, "APP_BUILDER");
+  assert.equal(saved.taskProposal, undefined);
+  assert.notEqual(saved.text, "selected context");
+  assert.match(panel.element("proposal-output").textContent, /Native host not installed or not reachable/i);
+});
