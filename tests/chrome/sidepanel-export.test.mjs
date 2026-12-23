@@ -106,25 +106,46 @@ async function captureContext(url) {
     text: "selected context",
     truncated: false,
   });
-  panel.element("capture-selection").handlers.click();
-  await panel.writePromise;
+  await panel.element("capture-selection").handlers.click();
   await new Promise((resolve) => setImmediate(resolve));
   return panel;
 }
 
 test("capture strips credentials, query strings and fragments from HTTPS provenance", async () => {
   const panel = await captureContext("https://user:pass@example.test/docs?token=secret#section");
-  const saved = panel.storage[STORAGE_KEY][0];
-  assert.equal(saved.url, "https://example.test/docs");
+  assert.equal(panel.storage[STORAGE_KEY], undefined);
   assert.equal(panel.element("page-url").value, "https://example.test/docs");
+  assert.equal(panel.element("source-text").value, "selected context");
+  assert.match(panel.element("capture-meta").textContent, /preview only.*not saved/i);
 });
 
 test("capture omits non-HTTP(S) URL schemes from provenance", async () => {
   for (const url of ["javascript:alert(1)", "data:text/html,private"]) {
     const panel = await captureContext(url);
-    assert.equal(panel.storage[STORAGE_KEY][0].url, "");
+    assert.equal(panel.storage[STORAGE_KEY], undefined);
     assert.equal(panel.element("page-url").value, "");
   }
+});
+
+
+test("capture stays in memory until export and persists only the redacted preview", async () => {
+  const panel = await captureContext("https://example.test/docs");
+  assert.equal(panel.storage[STORAGE_KEY], undefined);
+
+  const edited = "redacted selected context";
+  panel.element("source-text").value = edited;
+  panel.element("export-context").handlers.click();
+  await panel.writePromise;
+  await new Promise((resolve) => setImmediate(resolve));
+
+  const saved = panel.storage[STORAGE_KEY][0];
+  assert.equal(saved.text, edited);
+  assert.equal(saved.localStatus, "SAVED_AFTER_USER_ACTION");
+  assert.equal(saved.contentSha256, sha256(edited));
+  assert.notEqual(saved.text, "selected context");
+  const exported = JSON.parse(panel.blobs[0].parts.join(""));
+  assert.equal(exported.text, edited);
+  assert.equal(exported.contentSha256, sha256(edited));
 });
 
 test("export serializes the edited preview and its matching digest", async () => {

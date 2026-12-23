@@ -61,17 +61,16 @@ async function activeTabCapture(mode) {
     truncated: result.truncated === true,
     sourceKind: mode === "selection" ? "BROWSER_SELECTION" : "ACTIVE_TAB_VISIBLE_TEXT",
     contentSha256: await sha256(text),
-    localStatus: "CAPTURED_LOCAL_ONLY",
+    localStatus: "PREVIEW_ONLY_NOT_PERSISTED",
   };
-  await saveOutbox(currentRecord);
   el("page-title").value = currentRecord.title;
   el("page-url").value = currentRecord.url;
   el("source-text").value = currentRecord.text;
   el("capture-meta").textContent =
     "Captured " + currentRecord.text.length + " chars · SHA-256 " + currentRecord.contentSha256.slice(0, 16) +
     (currentRecord.truncated ? " · truncated at 20,000 chars" : "") +
-    " · stored in this extension only · edit above to redact before proposal";
-  el("proposal-output").textContent = "Context saved locally. Prepare a TaskProposal when the native host is installed.";
+    " · preview only · not saved until you prepare a proposal or export";
+  el("proposal-output").textContent = "Preview ready. Nothing has been saved yet. Prepare a TaskProposal or export after redacting.";
   el("decision-status").textContent = "No decision recorded.";
 }
 
@@ -84,7 +83,7 @@ async function saveOutbox(record) {
 
 async function updateCurrentRecord(patch) {
   if (!currentRecord) throw new Error("Capture context before preparing a proposal.");
-  currentRecord = { ...currentRecord, ...patch, updatedAt: new Date().toISOString() };
+  currentRecord = { ...currentRecord, ...patch, localStatus: "SAVED_AFTER_USER_ACTION", updatedAt: new Date().toISOString() };
   await saveOutbox(currentRecord);
 }
 
