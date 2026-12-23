@@ -84,7 +84,12 @@ class ChromeNativeHostTests(unittest.TestCase):
             proposal.index("await updateCurrentRecord("),
             proposal.index("chrome.runtime.sendNativeMessage"),
         )
-        self.assertIn("edit above to redact before proposal", script)
+        capture_start = script.index("async function activeTabCapture")
+        capture_end = script.index("async function saveOutbox", capture_start)
+        capture = script[capture_start:capture_end]
+        self.assertNotIn("await saveOutbox(currentRecord)", capture)
+        self.assertIn('localStatus: "PREVIEW_ONLY_NOT_PERSISTED"', capture)
+        self.assertIn("preview only · not saved until you prepare a proposal or export", script)
 
     def test_export_uses_edited_preview_and_persists_its_digest_before_download(self) -> None:
         root = Path(__file__).resolve().parents[1]
