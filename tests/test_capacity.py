@@ -61,6 +61,19 @@ class CapacityPlannerTests(unittest.TestCase):
         self.assertEqual(result.items[0].reason, "BUDGET_EXCEEDED")
         self.assertEqual(result.estimated_total_cost_usd_micros, 0)
 
+    def test_budget_blocked_item_does_not_consume_provider_rate_slot(self):
+        profile = self.profile(provider_rate_limit_per_minute=1, max_concurrency=16)
+        items = [
+            WorkItem("paid", "INFERENCE", 1000, estimated_cost_usd_micros=1, provider="gemini"),
+            WorkItem("free", "INFERENCE", 1000, estimated_cost_usd_micros=0, provider="gemini"),
+        ]
+        result = plan_capacity(items, profile)
+        self.assertEqual(result.items[0].status, "BLOCKED")
+        self.assertEqual(result.items[0].reason, "BUDGET_EXCEEDED")
+        self.assertEqual(result.items[1].status, "PLANNED")
+        self.assertEqual(result.items[1].start_ms, 0)
+        self.assertEqual(result.estimated_total_cost_usd_micros, 0)
+
     def test_publish_ads_and_web3_send_require_external_authority(self):
         for effect in (EffectClass.PUBLISH, EffectClass.AD_SPEND,
                        EffectClass.WALLET_SIGN, EffectClass.TRANSACTION_SEND):

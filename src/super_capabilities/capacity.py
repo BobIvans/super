@@ -211,6 +211,10 @@ def plan_capacity(
             start, reason = _earliest_start(item, active, profile, candidate_ms)
             if reason is not None or start is None:
                 break
+            # A budget-rejected item must not consume a provider rate-limit slot.
+            if total_cost + item.estimated_cost_usd_micros > profile.budget_usd_micros:
+                reason = "BUDGET_EXCEEDED"
+                break
             if profile.provider_rate_limit_per_minute is None:
                 break
             bucket = start // 60_000
@@ -220,10 +224,6 @@ def plan_capacity(
                 provider_starts[key] = used + 1
                 break
             candidate_ms = (bucket + 1) * 60_000
-
-        if reason is None and start is not None:
-            if total_cost + item.estimated_cost_usd_micros > profile.budget_usd_micros:
-                reason = "BUDGET_EXCEEDED"
         if reason is not None or start is None:
             planned.append(PlannedItem(
                 item.item_id, item.lane, "BLOCKED", None, None, reason,
