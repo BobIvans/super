@@ -11,7 +11,7 @@ function sha256(value) {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
-async function loadPanel(sourceText) {
+async function loadPanel(sourceText, captureResult = null) {
   const original = "private selected context";
   const record = {
     localId: "ctx-test-1",
@@ -24,7 +24,7 @@ async function loadPanel(sourceText) {
     contentSha256: sha256(original),
     localStatus: "CAPTURED_LOCAL_ONLY",
   };
-  const storage = { [STORAGE_KEY]: [record] };
+  const storage = captureResult ? {} : { [STORAGE_KEY]: [record] };
   const elements = new Map();
   const blobs = [];
   let clickedAnchor = null;
@@ -65,6 +65,12 @@ async function loadPanel(sourceText) {
     },
   };
   const chrome = {
+    tabs: {
+      async query() { return [{ id: 1 }]; },
+    },
+    scripting: {
+      async executeScript() { return [{ result: captureResult }]; },
+    },
     storage: {
       local: {
         async get(defaults) { return { ...defaults, ...storage }; },
@@ -80,7 +86,7 @@ async function loadPanel(sourceText) {
     Blob: CapturedBlob,
     TextEncoder,
     Uint8Array,
-    crypto: webcrypto,
+    crypto: { subtle: webcrypto.subtle, randomUUID: () => "ctx-capture-test" },
     Date,
     JSON,
     String,
@@ -88,9 +94,38 @@ async function loadPanel(sourceText) {
   };
   vm.runInNewContext(await readFile(SCRIPT, "utf8"), context, { filename: "sidepanel.js" });
   await new Promise((resolve) => setImmediate(resolve));
-  element("source-text").value = sourceText;
+  if (sourceText !== undefined) element("source-text").value = sourceText;
   return { element, storage, blobs, writePromise, get clickedAnchor() { return clickedAnchor; } };
 }
+
+
+async function captureContext(url) {
+  const panel = await loadPanel(undefined, {
+    title: "Example page",
+    url,
+    text: "selected context",
+    truncated: false,
+  });
+  panel.element("capture-selection").handlers.click();
+  await panel.writePromise;
+  await new Promise((resolve) => setImmediate(resolve));
+  return panel;
+}
+
+test("capture strips credentials, query strings and fragments from HTTPS provenance", async () => {
+  const panel = await captureContext("https://user:pass@example.test/docs?token=secret#section");
+  const saved = panel.storage[STORAGE_KEY][0];
+  assert.equal(saved.url, "https://example.test/docs");
+  assert.equal(panel.element("page-url").value, "https://example.test/docs");
+});
+
+test("capture omits non-HTTP(S) URL schemes from provenance", async () => {
+  for (const url of ["javascript:alert(1)", "data:text/html,private"]) {
+    const panel = await captureContext(url);
+    assert.equal(panel.storage[STORAGE_KEY][0].url, "");
+    assert.equal(panel.element("page-url").value, "");
+  }
+});
 
 test("export serializes the edited preview and its matching digest", async () => {
   const edited = "redacted replacement text";
