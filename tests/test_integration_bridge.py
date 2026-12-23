@@ -145,7 +145,7 @@ class IntegrationBridgeTests(unittest.TestCase):
             / "integrations"
             / "KRYPTON_THREE_REPO_WORKER_BRIDGE.md"
         ).read_text(encoding="utf-8")
-        self.assertIn("C005 bounded symbol-impact/test discovery", bridge_doc)
+        self.assertIn("`C005` bounded symbol-impact/test discovery", bridge_doc)
         self.assertIn(
             "Only `C001`, `C002`, `C004` and `C005` are admitted", bridge_doc
         )
