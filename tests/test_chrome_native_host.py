@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import unittest
+from pathlib import Path
 
 from super_capabilities.native_host import (
     MAX_FRAME_BYTES, NativeHostError, handle_message, read_frame, serve, write_frame,
@@ -65,6 +66,26 @@ class ChromeNativeHostTests(unittest.TestCase):
         message["content"] = "x" * 80_001
         with self.assertRaisesRegex(NativeHostError, "80,000"):
             handle_message(message)
+
+
+    def test_proposal_uses_edited_preview_and_persists_its_digest(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        script = (root / "integrations/chrome/krypton-mv3/sidepanel.js").read_text(
+            encoding="utf-8"
+        )
+        start = script.index("async function prepareProposal()")
+        end = script.index("async function recordDecision", start)
+        proposal = script[start:end]
+
+        self.assertIn('const content = el("source-text").value;', proposal)
+        self.assertIn("contentSha256: await sha256(content)", proposal)
+        self.assertIn("    content,", proposal)
+        self.assertNotIn("content: currentRecord.text", proposal)
+        self.assertLess(
+            proposal.index("await updateCurrentRecord("),
+            proposal.index("chrome.runtime.sendNativeMessage"),
+        )
+        self.assertIn("edit above to redact before proposal", script)
 
     def test_native_messaging_frame_round_trip(self) -> None:
         payload = valid_message()
