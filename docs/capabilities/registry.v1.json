@@ -1,0 +1,195 @@
+{
+  "registry_version": "1.1.0",
+  "registry_id": "super-capability-lab",
+  "generated_at": "2026-12-22",
+  "coordinator": "MINIATURE_INFERENCE",
+  "owner_repo": "BobIvans/super",
+  "descriptors": [
+    {
+      "capability_id": "C001",
+      "version": "0.1.0",
+      "title": "Repository inventory",
+      "implementation_status": "IMPLEMENTED_LOCAL",
+      "risk_class": "READ_ONLY",
+      "execution_owner": "SUPER_CODING_WORKER",
+      "run_mode": "FIXTURE",
+      "source_module": "super_capabilities.runner",
+      "acceptance_tests": [
+        "tests/test_capability_runner.py"
+      ],
+      "notes": "Bounded read-only file inventory and file classification."
+    },
+    {
+      "capability_id": "C002",
+      "version": "0.1.0",
+      "title": "Instruction discovery",
+      "implementation_status": "IMPLEMENTED_LOCAL",
+      "risk_class": "READ_ONLY",
+      "execution_owner": "SUPER_CODING_WORKER",
+      "run_mode": "FIXTURE",
+      "source_module": "super_capabilities.runner",
+      "acceptance_tests": [
+        "tests/test_capability_runner.py"
+      ],
+      "notes": "Returns applicable AGENTS.md / CONTRIBUTING.md files verbatim with hashes."
+    },
+    {
+      "capability_id": "C004",
+      "version": "0.1.0",
+      "title": "Lexical symbol provenance",
+      "implementation_status": "IMPLEMENTED_LOCAL",
+      "risk_class": "READ_ONLY",
+      "execution_owner": "SUPER_CODING_WORKER",
+      "run_mode": "FIXTURE",
+      "source_module": "super_capabilities.runner",
+      "acceptance_tests": [
+        "tests/test_capability_runner.py"
+      ],
+      "notes": "Identifier occurrences with line provenance; not a language-aware call graph."
+    },
+    {
+      "capability_id": "C005",
+      "version": "0.1.0",
+      "title": "Symbol impact and test discovery",
+      "implementation_status": "IMPLEMENTED_LOCAL",
+      "risk_class": "READ_ONLY",
+      "execution_owner": "SUPER_CODING_WORKER",
+      "run_mode": "FIXTURE",
+      "source_module": "super_capabilities.runner",
+      "acceptance_tests": [
+        "tests/test_symbol_impact.py",
+        "tests/test_integration_bridge.py"
+      ],
+      "notes": "Bounded lexical impact map; hashes reported files and separates direct symbol references from filename-based test candidates. Incomplete scans require NEEDS_REVIEW."
+    },
+    {
+      "capability_id": "U001",
+      "version": "0.1.0",
+      "title": "Universal Context & Action Unit",
+      "implementation_status": "IMPLEMENTED_LOCAL",
+      "integration_status": "MINIATURE_UI_AND_TASK_DISPATCH_PENDING",
+      "implementation_scope": "LOCAL_LIBRARY_API_ONLY",
+      "risk_class": "LOCAL_USER_SELECTED_INPUT",
+      "execution_owner": "SUPER_CONTEXT_AND_MEDIA_WORKERS",
+      "run_modes": [
+        "PREVIEW",
+        "LOCAL_FIXTURE",
+        "LOCAL_MEDIA"
+      ],
+      "source_module": "super_capabilities.context_unit",
+      "media_module": "super_capabilities.media",
+      "contracts": [
+        "docs/schemas/context-card.schema.json",
+        "docs/schemas/task-proposal.schema.json"
+      ],
+      "acceptance_tests": [
+        "tests/test_context_unit.py",
+        "tests/test_media_adapter.py"
+      ],
+      "input_kinds": [
+        "TEXT_SELECTION",
+        "CLIPBOARD_SELECTION",
+        "BROWSER_SELECTION",
+        "FILE_PICKER",
+        "FOLDER_PICKER",
+        "SCREEN_SELECTION",
+        "APP_EXPORT",
+        "AGENT_OUTPUT"
+      ],
+      "asset_kinds": [
+        "TEXT",
+        "CODE",
+        "IMAGE",
+        "AUDIO",
+        "VIDEO",
+        "DOCUMENT",
+        "PROCESS_EXPORT",
+        "OTHER"
+      ],
+      "action_kinds": [
+        "RESEARCH",
+        "SUMMARIZE",
+        "CONTINUE",
+        "EXPLAIN",
+        "EXTRACT",
+        "TRANSCRIBE",
+        "TRANSLATE",
+        "VIDEO_TO_VIDEO",
+        "VIDEO_TO_AUDIO",
+        "AUDIO_TO_VIDEO",
+        "GENERATE_CODE",
+        "GENERATE_TESTS",
+        "DEBUG",
+        "REVIEW",
+        "CUSTOM"
+      ],
+      "local_media_operations": [
+        "TRANSCODE_MP4",
+        "VERTICAL_9_16",
+        "EXTRACT_AUDIO_WAV",
+        "TRIM"
+      ],
+      "continuation_lineage": [
+        "parent_card_id",
+        "parent_run_id"
+      ],
+      "limitations": [
+        "TaskProposal does not dispatch an agent; Miniature remains the sole scheduler and permission/budget authority.",
+        "FFmpeg operations are deterministic encoding/editing, not AI video generation or semantic restyling.",
+        "Desktop/Chrome capture bridges, ASR, OCR, document extraction and generative video adapters are not yet integrated."
+      ]
+    }
+  ],
+  "not_implemented_catalogue": {
+    "core_capabilities": "C001-C100 excluding implemented IDs",
+    "next_phase_capabilities": "N001-N200",
+    "status": "PLANNED_UNTIL_CODE_AND_EVIDENCE_EXIST"
+  },
+  "policy_defaults": {
+    "network_access": "DENY_BY_DEFAULT",
+    "shell_execution": "NOT_GRANTED",
+    "gpu_execution": "REQUIRES_MINIATURE_APPROVAL_AND_SUPER_GPU_LEASE",
+    "process_memory_capture": "NOT_SUPPORTED",
+    "silent_pc_monitoring": "NOT_SUPPORTED",
+    "external_upload_or_publication": "SEPARATE_EXPLICIT_APPROVAL"
+  },
+  "worker_adapters": [
+    {
+      "adapter_id": "MINIATURE_SUPER_STUDIOUS_LOCAL_BRIDGE",
+      "version": "0.1.0",
+      "implementation_status": "IMPLEMENTED_LOCAL_READ_ONLY",
+      "source_module": "super_capabilities.bridge",
+      "task_contract": "docs/schemas/krypton-task-spec.schema.json",
+      "worker_capability_contract": "docs/schemas/krypton-worker-capability.schema.json",
+      "usage_receipt_contract": "docs/schemas/krypton-usage-receipt.schema.json",
+      "artifact_receipt_contract": "docs/schemas/krypton-artifact-receipt.schema.json",
+      "result_contract": "docs/schemas/krypton-super-worker-result.schema.json",
+      "coordinator": "MINIATURE_INFERENCE",
+      "context_provider": "STUDIOUS_PANCAKE",
+      "context_verification": [
+        "exact_repo_sha",
+        "pack_sha256",
+        "FRESH_marker"
+      ],
+      "capabilities": [
+        "C001",
+        "C002",
+        "C004",
+        "C005"
+      ],
+      "execution_modes": [
+        "LOCAL_FIXTURE",
+        "LOCAL_READ_ONLY"
+      ],
+      "scheduler": "NONE_MINIATURE_IS_SOLE_COORDINATOR",
+      "authorization": "TASKSPEC_DECLARATION_ONLY_NOT_AUTHENTICATED",
+      "limits": [
+        "No patch generation or application",
+        "No workspace mutation, shell, network, GPU, cloud or paid provider calls",
+        "No automatic PR, merge, publishing, trading, wallet or signing action",
+        "Studious capsule must be pre-exported; no implicit graph build or refresh",
+        "Studious capsule is provenance-verified but its contents are not yet injected into model context"
+      ]
+    }
+  ]
+}

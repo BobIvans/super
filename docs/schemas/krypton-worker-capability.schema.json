@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krypton.local/schemas/worker-capability.v1.json",
+  "title": "Krypton WorkerCapability v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "worker_id",
+    "worker_repo",
+    "coordinator",
+    "capabilities",
+    "execution_modes",
+    "network_access",
+    "shell_execution",
+    "gpu_execution",
+    "workspace_mutation",
+    "external_side_effects",
+    "limitations"
+  ],
+  "properties": {
+    "schema": {
+      "const": "krypton.worker-capability.v1"
+    },
+    "worker_id": {
+      "type": "string"
+    },
+    "worker_repo": {
+      "const": "BobIvans/super"
+    },
+    "coordinator": {
+      "const": "MINIATURE_INFERENCE"
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "C001",
+          "C002",
+          "C004",
+          "C005"
+        ]
+      }
+    },
+    "execution_modes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "LOCAL_FIXTURE",
+          "LOCAL_READ_ONLY"
+        ]
+      }
+    },
+    "network_access": {
+      "const": "DENY_BY_DEFAULT"
+    },
+    "shell_execution": {
+      "const": "NOT_GRANTED"
+    },
+    "gpu_execution": {
+      "const": "DISABLED"
+    },
+    "workspace_mutation": {
+      "const": "NOT_SUPPORTED"
+    },
+    "external_side_effects": {
+      "const": "NOT_SUPPORTED"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

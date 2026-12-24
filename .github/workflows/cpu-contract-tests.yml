@@ -1,0 +1,43 @@
+name: CPU contract tests
+
+on:
+  push:
+    branches:
+      - feat/agent-capability-lab-100-plus-200-catalog
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: super-cpu-contract-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-and-contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install local package
+        run: python -m pip install --no-deps -e .
+      - name: Compile Python sources and tests
+        run: python -m compileall -q src tests
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Parse machine-readable contracts
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for path in sorted(Path("docs").rglob("*.json")):
+              json.loads(path.read_text(encoding="utf-8"))
+          print("JSON contract files parsed")
+          PY

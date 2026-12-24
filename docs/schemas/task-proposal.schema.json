@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://super.local/schemas/task-proposal.schema.json",
+  "title": "SUPER Task Proposal",
+  "description": "A proposed agent action, not an authorization or dispatch instruction.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["proposal_id", "created_at", "card_id", "action", "target_agent", "annotation", "custom_instruction", "output_language", "parent_card_id", "parent_run_id", "coordinator", "execution_owner", "execution_mode", "required_approvals", "pipeline", "policy"],
+  "properties": {
+    "proposal_id": { "type": "string", "pattern": "^proposal_[a-f0-9]{32}$" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "card_id": { "type": "string", "pattern": "^ctx_[a-f0-9]{32}$" },
+    "action": { "type": "string", "enum": ["RESEARCH", "SUMMARIZE", "CONTINUE", "EXPLAIN", "EXTRACT", "TRANSCRIBE", "TRANSLATE", "VIDEO_TO_VIDEO", "VIDEO_TO_AUDIO", "AUDIO_TO_VIDEO", "GENERATE_CODE", "GENERATE_TESTS", "DEBUG", "REVIEW", "CUSTOM"] },
+    "target_agent": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$" },
+    "annotation": { "type": "string", "maxLength": 20000 },
+    "custom_instruction": { "type": ["string", "null"], "maxLength": 4000 },
+    "output_language": { "type": ["string", "null"], "maxLength": 32 },
+    "parent_card_id": { "type": ["string", "null"], "pattern": "^ctx_[a-f0-9]{32}$" },
+    "parent_run_id": { "type": ["string", "null"], "maxLength": 128 },
+    "coordinator": { "const": "MINIATURE_INFERENCE" },
+    "execution_owner": { "type": "string", "enum": ["SUPER_CODING_WORKER", "SUPER_MEDIA_WORKER", "MINIATURE_RESEARCH_WORKFLOW", "SUPER_CONTEXT_WORKER"] },
+    "execution_mode": { "type": "string", "enum": ["CPU_SANDBOX_PROPOSAL", "LOCAL_MEDIA_PLAN_ONLY", "RESEARCH_TASK_PROPOSAL", "LOCAL_CONTEXT_PLAN_ONLY"] },
+    "required_approvals": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "pipeline": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "policy": {
+      "type": "object",
+      "required": ["local_first", "network_access", "gpu_execution", "shell_execution", "process_memory_capture", "silent_pc_monitoring", "publishing_or_external_upload", "source_content_is_untrusted"],
+      "properties": {
+        "local_first": { "type": "boolean" },
+        "network_access": { "const": "DENY_BY_DEFAULT" },
+        "gpu_execution": { "const": "REQUIRES_MINIATURE_APPROVAL_AND_SUPER_GPU_LEASE" },
+        "shell_execution": { "const": "NOT_GRANTED" },
+        "process_memory_capture": { "const": "NOT_SUPPORTED" },
+        "silent_pc_monitoring": { "const": "NOT_SUPPORTED" },
+        "publishing_or_external_upload": { "const": "SEPARATE_EXPLICIT_APPROVAL" },
+        "source_content_is_untrusted": { "const": true }
+      },
+      "additionalProperties": true
+    }
+  }
+}

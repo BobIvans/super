@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krypton.local/schemas/task-spec.v1.json",
+  "title": "Krypton TaskSpec v1 (SUPER read-only adapter)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task_id",
+    "goal_id",
+    "coordinator",
+    "worker_repo",
+    "capability_id",
+    "target_path",
+    "symbol",
+    "limits"
+  ],
+  "properties": {
+    "schema": {
+      "const": "krypton.task-spec.v1"
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "goal_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "coordinator": {
+      "const": "MINIATURE_INFERENCE"
+    },
+    "worker_repo": {
+      "const": "BobIvans/super"
+    },
+    "capability_id": {
+      "enum": [
+        "C001",
+        "C002",
+        "C004",
+        "C005"
+      ]
+    },
+    "target_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "symbol": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_files",
+        "max_file_bytes"
+      ],
+      "properties": {
+        "max_files": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5000
+        },
+        "max_file_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5000000
+        }
+      }
+    },
+    "context_capsule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "repo_full_name",
+        "repo_sha",
+        "pack_sha256",
+        "schema"
+      ],
+      "properties": {
+        "provider": {
+          "const": "STUDIOUS_PANCAKE"
+        },
+        "repo_full_name": {
+          "const": "BobIvans/studious-pancake"
+        },
+        "repo_sha": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "pack_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "schema": {
+          "const": "studious.universal-data-plane.v1.context-pack"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "capability_id": {
+            "enum": [
+              "C004",
+              "C005"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "symbol": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "capability_id": {
+            "enum": [
+              "C001",
+              "C002"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "symbol": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

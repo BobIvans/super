@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krypton.local/schemas/artifact-receipt.v1.json",
+  "title": "Krypton ArtifactReceipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "artifact_id", "media_type", "sha256", "byte_length"],
+  "properties": {
+    "schema": {"const": "krypton.artifact-receipt.v1"},
+    "artifact_id": {"type": "string", "minLength": 1},
+    "media_type": {"type": "string", "minLength": 1},
+    "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "byte_length": {"type": "integer", "minimum": 0}
+  }
+}

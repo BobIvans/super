@@ -1,0 +1,453 @@
+"""Read-only, offline implementation slice for SUPER capabilities C001/C002/C004.
+
+This runner intentionally does not execute shell commands, access the network,
+write into the target workspace, or request GPU resources.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable
+
+from .contracts import ArtifactReceipt, ConfigurationError, RunConfig, RunReceipt, RunStatus
+
+
+IGNORED_DIRS = {
+    ".git", ".hg", ".svn", ".venv", "venv", "env", ".tox", ".mypy_cache",
+    ".pytest_cache", "__pycache__", "node_modules", "vendor", "dist", "build",
+    "target", ".next", ".turbo", "coverage",
+}
+CODE_SUFFIXES = {
+    ".py", ".pyi", ".rs", ".go", ".js", ".jsx", ".ts", ".tsx", ".java",
+    ".c", ".h", ".cc", ".cpp", ".hpp", ".cs", ".rb", ".php", ".swift",
+    ".kt", ".kts", ".scala", ".sh", ".ps1",
+}
+BUILD_SURFACES = {
+    "pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "Pipfile",
+    "poetry.lock", "uv.lock", "Cargo.toml", "Cargo.lock", "package.json",
+    "pnpm-lock.yaml", "yarn.lock", "package-lock.json", "go.mod", "go.sum",
+    "Makefile", "Dockerfile", "docker-compose.yml", "compose.yaml", "justfile",
+    "CMakeLists.txt", "build.gradle", "pom.xml",
+}
+
+
+class WorkspaceReader:
+    """Read files below one explicit root while rejecting symlinks and traversal."""
+
+    def __init__(self, root: Path, max_files: int, max_file_bytes: int) -> None:
+        try:
+            resolved = root.expanduser().resolve(strict=True)
+        except OSError as exc:
+            raise ConfigurationError(f"workspace cannot be resolved: {exc}") from exc
+        if not resolved.is_dir():
+            raise ConfigurationError("workspace must be an existing directory")
+        self.root = resolved
+        self.max_files = max_files
+        self.max_file_bytes = max_file_bytes
+
+    def resolve_target(self, relative: str) -> Path:
+        candidate = self.root / relative
+        cursor = self.root
+        for part in Path(relative).parts:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                raise ConfigurationError("symlink targets are not allowed")
+        try:
+            resolved = candidate.resolve(strict=True)
+        except OSError as exc:
+            raise ConfigurationError(f"target does not exist: {relative}") from exc
+        if not resolved.is_relative_to(self.root):
+            raise ConfigurationError("target escapes the workspace")
+        return resolved
+
+    def files(self, start: Path | None = None) -> tuple[list[Path], bool]:
+        base = start or self.root
+        if not base.is_relative_to(self.root):
+            raise ConfigurationError("scan root escapes the workspace")
+        if base.is_file():
+            return ([base] if not base.is_symlink() else []), False
+        found: list[Path] = []
+        truncated = False
+        for current, dirs, filenames in os.walk(base, topdown=True, followlinks=False):
+            current_path = Path(current)
+            dirs[:] = sorted(
+                d for d in dirs
+                if d not in IGNORED_DIRS and not (current_path / d).is_symlink()
+            )
+            for filename in sorted(filenames):
+                path = current_path / filename
+                if path.is_symlink() or not path.is_file():
+                    continue
+                try:
+                    if not path.resolve(strict=True).is_relative_to(self.root):
+                        continue
+                except OSError:
+                    continue
+                if len(found) >= self.max_files:
+                    truncated = True
+                    return found, truncated
+                found.append(path)
+        return found, truncated
+
+    def read_text(self, path: Path) -> str | None:
+        if path.is_symlink():
+            return None
+        try:
+            if path.stat().st_size > self.max_file_bytes:
+                return None
+            with path.open("rb") as handle:
+                data = handle.read(self.max_file_bytes + 1)
+            if len(data) > self.max_file_bytes:
+                return None
+            return data.decode("utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            return None
+
+    def relative(self, path: Path) -> str:
+        return path.relative_to(self.root).as_posix()
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _classify(path: Path, relative: str) -> str:
+    parts = {p.lower() for p in Path(relative).parts}
+    name = path.name.lower()
+    if "generated" in parts or name.endswith((".generated.py", ".min.js", ".min.css")):
+        return "generated"
+    if any("test" in part for part in parts) or name.startswith("test_") or name.endswith("_test.py"):
+        return "tests"
+    if "docs" in parts or name in {"readme", "readme.md", "readme.rst", "changelog.md", "contributing.md"}:
+        return "docs"
+    if path.suffix.lower() in CODE_SUFFIXES:
+        return "source"
+    return "other"
+
+
+def _repository_map(reader: WorkspaceReader, config: RunConfig) -> dict[str, Any]:
+    paths, truncated = reader.files()
+    buckets: dict[str, list[dict[str, Any]]] = {
+        "source": [], "tests": [], "docs": [], "generated": [], "other": [],
+    }
+    build_surfaces: list[str] = []
+    for path in paths:
+        relative = reader.relative(path)
+        category = _classify(path, relative)
+        try:
+            size = path.stat().st_size
+        except OSError:
+            continue
+        digest: str | None = None
+        if size <= config.max_file_bytes:
+            try:
+                with path.open("rb") as handle:
+                    raw = handle.read(config.max_file_bytes + 1)
+                if len(raw) > config.max_file_bytes:
+                    digest = None
+                else:
+                    digest = _sha256(raw)
+            except OSError:
+                continue
+        buckets[category].append({"path": relative, "bytes": size, "sha256": digest})
+        if path.name.lower() in BUILD_SURFACES:
+            build_surfaces.append(relative)
+    return {
+        "workspace": str(reader.root),
+        "counts": {key: len(value) for key, value in buckets.items()},
+        "files": buckets,
+        "build_surfaces": sorted(build_surfaces),
+        "truncated": truncated,
+        "read_only": True,
+    }
+
+
+def _instruction_documents(reader: WorkspaceReader, config: RunConfig) -> dict[str, Any]:
+    target = reader.resolve_target(config.target_path)
+    directory = target.parent if target.is_file() else target
+    ancestors: list[Path] = []
+    current = directory
+    while current.is_relative_to(reader.root):
+        ancestors.append(current)
+        if current == reader.root:
+            break
+        current = current.parent
+    documents: list[dict[str, Any]] = []
+    skipped: list[dict[str, str]] = []
+    # Root-to-leaf order makes inheritance explicit.
+    for directory_path in reversed(ancestors):
+        for name in ("AGENTS.md", "CONTRIBUTING.md"):
+            path = directory_path / name
+            if not path.exists() or path.is_symlink() or not path.is_file():
+                continue
+            content = reader.read_text(path)
+            relative = reader.relative(path)
+            if content is None:
+                skipped.append({"path": relative, "reason": "unreadable, non-UTF-8 or over size limit"})
+                continue
+            raw = content.encode("utf-8")
+            documents.append({"path": relative, "sha256": _sha256(raw), "content": content})
+    return {
+        "target_path": config.target_path,
+        "documents": documents,
+        "skipped": skipped,
+        "instruction_count": len(documents),
+        "note": "Documents are surfaced verbatim; this runner does not infer or rewrite policy.",
+    }
+
+
+def _symbol_provenance(reader: WorkspaceReader, config: RunConfig) -> dict[str, Any]:
+    assert config.symbol is not None
+    base = reader.resolve_target(config.target_path)
+    paths, truncated = reader.files(base)
+    identifier = re.compile(rf"(?<![A-Za-z0-9_]){re.escape(config.symbol)}(?![A-Za-z0-9_])")
+    hits: list[dict[str, Any]] = []
+    skipped_large = 0
+    match_limit_reached = False
+    for path in paths:
+        if path.suffix.lower() not in CODE_SUFFIXES:
+            continue
+        text = reader.read_text(path)
+        if text is None:
+            skipped_large += 1
+            continue
+        for line_number, line in enumerate(text.splitlines(), start=1):
+            if identifier.search(line):
+                stripped = line.strip()
+                if re.search(rf"\b(def|class|fn|function)\s+{re.escape(config.symbol)}\b", stripped):
+                    kind = "declaration"
+                elif re.search(rf"\b{re.escape(config.symbol)}\s*\(", stripped):
+                    kind = "possible_call"
+                else:
+                    kind = "reference"
+                if len(hits) >= 1_000:
+                    match_limit_reached = True
+                    break
+                hits.append({
+                    "path": reader.relative(path),
+                    "line": line_number,
+                    "kind": kind,
+                    "excerpt": stripped[:240],
+                })
+            if match_limit_reached:
+                break
+        if match_limit_reached:
+            break
+    return {
+        "symbol": config.symbol,
+        "target_path": config.target_path,
+        "matches": hits,
+        "match_count": len(hits),
+        "truncated": truncated,
+        "skipped_unreadable_or_large_files": skipped_large,
+        "match_limit_reached": match_limit_reached,
+        "note": "Lexical identifier matches only; not a language-aware call graph.",
+    }
+
+
+def _symbol_impact(reader: WorkspaceReader, config: RunConfig) -> dict[str, Any]:
+    """Build a bounded lexical impact map and candidate-test index for a symbol."""
+    assert config.symbol is not None
+    base = reader.resolve_target(config.target_path)
+    paths, truncated = reader.files(base)
+    identifier = re.compile(
+        rf"(?<![A-Za-z0-9_]){re.escape(config.symbol)}(?![A-Za-z0-9_])"
+    )
+    source_files: list[dict[str, Any]] = []
+    direct_test_files: list[dict[str, Any]] = []
+    test_index: list[dict[str, str]] = []
+    skipped_files: list[dict[str, str]] = []
+    skipped_file_count = 0
+    scanned_code_files = 0
+    total_matches = 0
+    match_limit_reached = False
+    file_result_limit_reached = False
+    per_file_match_limit_reached = False
+    max_total_matches = 1_000
+    max_matches_per_file = 20
+    max_result_files = 200
+
+    for path in paths:
+        if path.suffix.lower() not in CODE_SUFFIXES:
+            continue
+        relative = reader.relative(path)
+        category = _classify(path, relative)
+        if category not in {"source", "tests"}:
+            continue
+        scanned_code_files += 1
+        try:
+            if path.is_symlink():
+                skipped_file_count += 1
+                if len(skipped_files) < 50:
+                    skipped_files.append({"path": relative, "reason": "symlink"})
+                continue
+            if path.stat().st_size > config.max_file_bytes:
+                skipped_file_count += 1
+                if len(skipped_files) < 50:
+                    skipped_files.append({"path": relative, "reason": "file exceeds max_file_bytes"})
+                continue
+            with path.open("rb") as handle:
+                raw = handle.read(config.max_file_bytes + 1)
+            if len(raw) > config.max_file_bytes:
+                skipped_file_count += 1
+                if len(skipped_files) < 50:
+                    skipped_files.append({"path": relative, "reason": "file grew beyond max_file_bytes"})
+                continue
+            content = raw.decode("utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            skipped_file_count += 1
+            if len(skipped_files) < 50:
+                skipped_files.append({"path": relative, "reason": "unreadable or non-UTF-8"})
+            continue
+
+        digest = _sha256(raw)
+        if category == "tests":
+            test_index.append({"path": relative, "sha256": digest, "module_stem": path.stem.lower()})
+
+        file_matches: list[dict[str, Any]] = []
+        file_match_count = 0
+        for line_number, line in enumerate(content.splitlines(), start=1):
+            if not identifier.search(line):
+                continue
+            if total_matches >= max_total_matches:
+                match_limit_reached = True
+                break
+            file_match_count += 1
+            total_matches += 1
+            if len(file_matches) < max_matches_per_file:
+                stripped = line.strip()
+                if re.search(rf"\b(def|class|fn|function)\s+{re.escape(config.symbol)}\b", stripped):
+                    kind = "declaration"
+                elif re.search(rf"\b{re.escape(config.symbol)}\s*\(", stripped):
+                    kind = "possible_call"
+                else:
+                    kind = "reference"
+                file_matches.append({"line": line_number, "kind": kind, "excerpt": stripped[:240]})
+            else:
+                per_file_match_limit_reached = True
+        if file_match_count:
+            entry = {
+                "path": relative, "sha256": digest, "match_count": file_match_count,
+                "matches": file_matches, "matches_truncated": file_match_count > max_matches_per_file,
+            }
+            bucket = source_files if category == "source" else direct_test_files
+            if len(bucket) < max_result_files:
+                bucket.append(entry)
+            else:
+                file_result_limit_reached = True
+        if match_limit_reached:
+            break
+
+    source_stems = {
+        Path(item["path"]).stem.lower() for item in source_files
+        if Path(item["path"]).stem not in {"", "__init__"}
+    }
+    related_test_files: list[dict[str, Any]] = []
+    direct_paths = {item["path"] for item in direct_test_files}
+    for item in test_index:
+        reasons: list[str] = []
+        if item["path"] in direct_paths:
+            reasons.append("direct_symbol_reference")
+        matching_modules = sorted(stem for stem in source_stems if stem in item["module_stem"])
+        if matching_modules:
+            reasons.append("filename_matches_impacted_module")
+        if not reasons:
+            continue
+        if len(related_test_files) >= max_result_files:
+            file_result_limit_reached = True
+            break
+        related_test_files.append({
+            "path": item["path"], "sha256": item["sha256"], "reasons": reasons,
+            "related_source_modules": matching_modules,
+        })
+
+    incomplete = (
+        truncated or skipped_file_count > 0 or match_limit_reached
+        or file_result_limit_reached or per_file_match_limit_reached
+    )
+    return {
+        "symbol": config.symbol,
+        "target_path": config.target_path,
+        "summary": {
+            "impacted_source_files": len(source_files),
+            "direct_test_files": len(direct_test_files),
+            "related_test_candidates": len(related_test_files),
+            "symbol_matches": total_matches,
+            "scanned_code_files": scanned_code_files,
+        },
+        "source_files": source_files,
+        "direct_test_files": direct_test_files,
+        "related_test_candidates": related_test_files,
+        "scan": {
+            "truncated": truncated,
+            "skipped_file_count": skipped_file_count,
+            "skipped_files": skipped_files,
+            "match_limit_reached": match_limit_reached,
+            "per_file_match_limit_reached": per_file_match_limit_reached,
+            "file_result_limit_reached": file_result_limit_reached,
+            "complete": not incomplete,
+            "read_only": True,
+        },
+        "note": (
+            "Lexical identifier matches only, not a language-aware call graph. "
+            "Filename-based test links are heuristic candidates, not proof of dependency "
+            "or test coverage. Review the pinned source hashes before editing."
+        ),
+    }
+
+
+HANDLERS: dict[str, Callable[[WorkspaceReader, RunConfig], dict[str, Any]]] = {
+    "C001": _repository_map,
+    "C002": _instruction_documents,
+    "C004": _symbol_provenance,
+    "C005": _symbol_impact,
+}
+
+
+class CapabilityRunner:
+    """Executes only the allowlisted offline/read-only capability subset."""
+
+    def run(self, config: RunConfig) -> RunReceipt:
+        started = datetime.now(timezone.utc)
+        output = HANDLERS[config.capability_id](
+            WorkspaceReader(config.workspace, config.max_files, config.max_file_bytes),
+            config,
+        )
+        finished = datetime.now(timezone.utc)
+        serialized = json.dumps(output, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        artifact = ArtifactReceipt(
+            artifact_id=f"artifact_{uuid.uuid4().hex}",
+            media_type="application/json",
+            sha256=_sha256(serialized),
+            byte_length=len(serialized),
+        )
+        incomplete = bool(output.get("truncated")) or bool(output.get("skipped")) or bool(
+            output.get("skipped_unreadable_or_large_files")
+            or output.get("match_limit_reached")
+            or output.get("scan", {}).get("truncated")
+            or output.get("scan", {}).get("skipped_file_count")
+            or output.get("scan", {}).get("match_limit_reached")
+            or output.get("scan", {}).get("per_file_match_limit_reached")
+            or output.get("scan", {}).get("file_result_limit_reached")
+        )
+        return RunReceipt(
+            run_id=f"run_{uuid.uuid4().hex}",
+            capability_id=config.capability_id,
+            status=RunStatus.NEEDS_REVIEW if incomplete else RunStatus.PASS,
+            started_at=started.isoformat(),
+            finished_at=finished.isoformat(),
+            output=output,
+            artifact=artifact,
+            resources={"network_calls": 0, "subprocesses": 0, "gpu_seconds": 0, "workspace_writes": 0},
+            limitations=(
+                "Read-only local execution only.",
+                "No network, shell, subprocess, GPU, provider or external side effect.",
+                "A PASS means the deterministic inspection completed, not that a downstream code change is approved.",
+            ),
+        )
