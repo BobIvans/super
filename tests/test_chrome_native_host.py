@@ -40,12 +40,27 @@ class ChromeNativeHostTests(unittest.TestCase):
         self.assertEqual(result["contextCard"]["source_uri"], "https://example.com/docs/page")
 
     def test_visible_page_capture_is_distinct_from_text_selection(self) -> None:
-        message = valid_message()
-        message["captureMode"] = "visible"
-        result = handle_message(message)
+        selection = handle_message(valid_message())
+        visible_message = valid_message()
+        visible_message["captureMode"] = "visible"
+        visible = handle_message(visible_message)
+
+        # The canonical SourceKind remains BROWSER_SELECTION for both browser
+        # capture modes; the typed ContextCard source_label preserves whether
+        # the user selected text or explicitly captured visible page text.
+        self.assertEqual(selection["contextCard"]["source_kind"], "BROWSER_SELECTION")
+        self.assertEqual(visible["contextCard"]["source_kind"], "BROWSER_SELECTION")
         self.assertEqual(
-            result["contextCard"]["source_label"],
+            selection["contextCard"]["source_label"],
+            "Chrome active-tab user selection",
+        )
+        self.assertEqual(
+            visible["contextCard"]["source_label"],
             "Chrome active-tab visible page text",
+        )
+        self.assertNotEqual(
+            selection["contextCard"]["source_label"],
+            visible["contextCard"]["source_label"],
         )
 
     def test_shell_commands_and_unknown_fields_are_rejected(self) -> None:
