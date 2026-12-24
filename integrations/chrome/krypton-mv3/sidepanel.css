@@ -1,0 +1,23 @@
+:root { color-scheme: light dark; font: 13px/1.5 system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: Canvas; color: CanvasText; }
+main { padding: 16px; display: grid; gap: 18px; }
+header h1 { margin: 2px 0 4px; font-size: 22px; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+section { border-top: 1px solid color-mix(in srgb, CanvasText 18%, transparent); padding-top: 14px; }
+.eyebrow { letter-spacing: .16em; font-size: 10px; font-weight: 700; opacity: .7; margin: 0; }
+.hint, .fineprint { opacity: .72; font-size: 12px; }
+.status { padding: 7px 9px; border-radius: 6px; background: color-mix(in srgb, CanvasText 8%, Canvas); }
+label { display: block; margin: 10px 0 4px; font-weight: 600; }
+input, textarea, select { display: block; width: 100%; padding: 9px; border: 1px solid color-mix(in srgb, CanvasText 24%, transparent); border-radius: 7px; background: Canvas; color: CanvasText; font: inherit; }
+textarea { resize: vertical; min-height: 72px; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+button { border: 0; border-radius: 7px; padding: 10px 12px; cursor: pointer; background: ButtonText; color: ButtonFace; font: inherit; font-weight: 650; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.secondary { background: color-mix(in srgb, CanvasText 12%, Canvas); color: CanvasText; }
+button.danger { background: #8d2929; color: white; }
+.decision-actions { grid-template-columns: repeat(3, 1fr); }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; padding: 10px; border-radius: 7px; background: color-mix(in srgb, CanvasText 8%, Canvas); }
+footer { border-top: 1px solid color-mix(in srgb, CanvasText 18%, transparent); padding-top: 14px; }
+.text-button { display: block; margin-top: 6px; padding-inline: 0; background: transparent; color: LinkText; }
+.fineprint { margin-top: 12px; }
