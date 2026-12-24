@@ -131,13 +131,25 @@ def preflight_authority_binding(
     task_grant: Any,
     *,
     expected_change_intent_sha256: str,
+    trusted_now: datetime,
 ) -> dict[str, Any]:
     """Check record binding without authenticating or authorizing the grant.
 
     The expected digest must come from Miniature's canonical EventStore or
     artifact receipt. This function does not recalculate a JSON canonicalization
-    hash and does not treat an approval string as proof.
+    hash and does not treat an approval string as proof. `trusted_now` must be
+    supplied from Miniature's trusted clock, not the TaskGrant payload. This
+    helper cannot establish clock trust or authorize execution.
     """
+    if (
+        not isinstance(trusted_now, datetime)
+        or trusted_now.tzinfo is None
+        or trusted_now.utcoffset() is None
+    ):
+        raise AuthorityPreflightError(
+            "trusted_now must be a timezone-aware datetime"
+        )
+
     if not isinstance(expected_change_intent_sha256, str) or not _SHA256.fullmatch(
         expected_change_intent_sha256
     ):
@@ -234,6 +246,10 @@ def preflight_authority_binding(
     expires_at = _timestamp(grant["expires_at"], "TaskGrant expires_at")
     if expires_at <= issued_at:
         raise AuthorityPreflightError("TaskGrant expires_at must be later than issued_at")
+    if issued_at > trusted_now:
+        raise AuthorityPreflightError("TaskGrant issued_at is in the future")
+    if expires_at <= trusted_now:
+        raise AuthorityPreflightError("TaskGrant is expired at trusted_now")
     nonce = grant["nonce"]
     if not isinstance(nonce, str) or not _SHA256.fullmatch(nonce):
         raise AuthorityPreflightError("TaskGrant nonce must be a 64-character hex value")

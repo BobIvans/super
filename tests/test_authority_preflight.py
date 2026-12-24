@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import unittest
+from datetime import datetime
 
 from super_capabilities.authority_preflight import (
     AuthorityPreflightError,
@@ -12,6 +13,7 @@ from super_capabilities.authority_preflight import (
 class AuthorityPreflightTests(unittest.TestCase):
     def setUp(self) -> None:
         self.intent_sha = "b" * 64
+        self.trusted_now = datetime.fromisoformat("2026-12-22T16:02:00+00:00")
         self.intent = {
             "schema": "krypton.change-intent.v1",
             "intent_id": "intent_001",
@@ -74,11 +76,12 @@ class AuthorityPreflightTests(unittest.TestCase):
             },
         }
 
-    def _preflight(self, intent=None, grant=None):
+    def _preflight(self, intent=None, grant=None, *, trusted_now=None):
         return preflight_authority_binding(
             self.intent if intent is None else intent,
             self.grant if grant is None else grant,
             expected_change_intent_sha256=self.intent_sha,
+            trusted_now=self.trusted_now if trusted_now is None else trusted_now,
         )
 
     def test_valid_pair_is_bound_but_never_authorized(self) -> None:
@@ -161,6 +164,26 @@ class AuthorityPreflightTests(unittest.TestCase):
         changed["expires_at"] = changed["issued_at"]
         with self.assertRaisesRegex(AuthorityPreflightError, "later than issued_at"):
             self._preflight(grant=changed)
+
+    def test_expired_grant_is_rejected_against_trusted_clock(self) -> None:
+        for value in (
+            "2026-12-22T16:05:00+00:00",
+            "2026-12-22T16:05:01+00:00",
+        ):
+            with self.subTest(trusted_now=value):
+                with self.assertRaisesRegex(AuthorityPreflightError, "expired at trusted_now"):
+                    self._preflight(trusted_now=datetime.fromisoformat(value))
+
+    def test_future_issued_grant_is_rejected(self) -> None:
+        now = datetime.fromisoformat("2026-12-22T15:59:59+00:00")
+        with self.assertRaisesRegex(AuthorityPreflightError, "issued_at is in the future"):
+            self._preflight(trusted_now=now)
+
+    def test_trusted_clock_must_be_timezone_aware(self) -> None:
+        with self.assertRaisesRegex(
+            AuthorityPreflightError, "timezone-aware datetime"
+        ):
+            self._preflight(trusted_now=datetime(2026, 12, 22, 16, 2))
 
     def test_signature_shape_does_not_claim_cryptographic_verification(self) -> None:
         changed = copy.deepcopy(self.grant)
