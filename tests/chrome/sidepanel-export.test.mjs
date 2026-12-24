@@ -211,3 +211,33 @@ test("manifest remains least-privilege for selected-context capture", async () =
   assert.equal(manifest.optional_host_permissions, undefined);
   assert.equal(manifest.content_scripts, undefined);
 });
+
+test("manifest provides a remappable shortcut that opens the Krypton side panel", async () => {
+  const manifestUrl = new URL("../../integrations/chrome/krypton-mv3/manifest.json", import.meta.url);
+  const manifest = JSON.parse(await readFile(manifestUrl, "utf8"));
+  assert.equal(manifest.commands?._execute_action?.suggested_key?.default, "Alt+Shift+K");
+
+  const workerUrl = new URL("../../integrations/chrome/krypton-mv3/service-worker.js", import.meta.url);
+  const workerSource = await readFile(workerUrl, "utf8");
+  let onInstalled;
+  let behavior;
+  const chrome = {
+    runtime: {
+      onInstalled: {
+        addListener(handler) { onInstalled = handler; },
+      },
+    },
+    sidePanel: {
+      setPanelBehavior(options) {
+        behavior = options;
+        return Promise.resolve();
+      },
+    },
+  };
+  vm.runInNewContext(workerSource, { chrome }, { filename: "service-worker.js" });
+  assert.equal(typeof onInstalled, "function");
+  onInstalled();
+  await Promise.resolve();
+  assert.equal(behavior?.openPanelOnActionClick, true);
+});
+
