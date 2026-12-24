@@ -29,7 +29,7 @@ class RunConfig:
     max_file_bytes: int = 1_000_000
 
     def __post_init__(self) -> None:
-        if not isinstance(self.capability_id, str) or self.capability_id not in {"C001", "C002", "C004", "C005"}:
+        if not isinstance(self.capability_id, str) or self.capability_id not in {"C001", "C002", "C003", "C004", "C005"}:
             raise ConfigurationError(f"unsupported capability: {self.capability_id!r}")
         if not isinstance(self.workspace, Path):
             try:
@@ -45,6 +45,8 @@ class RunConfig:
             raise ConfigurationError("max_files must be an integer between 1 and 5000")
         if type(self.max_file_bytes) is not int or not 1 <= self.max_file_bytes <= 5_000_000:
             raise ConfigurationError("max_file_bytes must be an integer between 1 and 5000000")
+        if self.capability_id == "C003" and Path(self.target_path).suffix.lower() not in {".py", ".pyi"}:
+            raise ConfigurationError("C003 target_path must identify a Python source file")
         if self.capability_id in {"C004", "C005"}:
             if not isinstance(self.symbol, str) or not self.symbol or not self.symbol.isidentifier():
                 raise ConfigurationError("C004 requires a valid identifier in 'symbol'")
