@@ -20,7 +20,7 @@ The TaskSpec is a worker input contract, not a second scheduler, a claim databas
 1. A caller supplies one bounded `krypton.task-spec.v1` JSON document and an explicitly selected local workspace.
 2. Optionally, the caller supplies a pre-exported Studious context capsule and its expected `repo_sha` / `pack_sha256`.
 3. SUPER verifies the capsule schema, canonical pack checksum, exact Studious repository SHA and `FRESH` freshness marker. It never builds or refreshes RepoIntel.
-4. SUPER invokes one existing read-only capability: `C001` repository inventory, `C002` instruction discovery, or `C004` lexical symbol provenance.
+4. SUPER invokes one existing read-only capability: `C001` repository inventory, `C002` instruction discovery, `C004` lexical symbol provenance, or `C005` bounded symbol-impact/test discovery.
 5. The adapter returns a worker result, artifact receipt, usage receipt and a deterministic receipt checksum.
 
 The output keeps context provenance separate from the SUPER workspace revision. In this version the capsule is verified and referenced as evidence, but its contents are not yet injected into a model prompt or passed to a coding agent.
@@ -74,7 +74,7 @@ The SHA values above are placeholders. A real request must use the exact values 
 
 ## 5. Hard limits in this version
 
-- Only `C001`, `C002` and `C004` are admitted.
+- Only `C001`, `C002`, `C004` and `C005` are admitted. C005 is a bounded lexical impact/test-discovery heuristic, not a language-aware call graph or coverage proof.
 - No patch generation or application, no worktree writes and no automatic commit/PR creation.
 - No network access, shell, hidden PC/process observation, credential capture or process-memory access.
 - No GPU, cloud provisioning, provider API spend or wallet/signing capability.

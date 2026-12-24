@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/BobIvans/super/blob/main/docs/schemas/krypton-asset-rights.schema.json",
+  "title": "Krypton Asset Rights Evidence v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "asset_id", "asset_sha256", "asset_kind", "rights_basis", "permitted_operations", "permitted_territories", "valid_from", "valid_until", "owner_declaration", "evidence", "contains_identifiable_voice", "performer_consents"],
+  "properties": {
+    "schema": {"const": "krypton.asset-rights.v1"},
+    "asset_id": {"type": "string", "minLength": 1},
+    "asset_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "asset_kind": {"enum": ["AUDIO", "VOICE_RECORDING", "MUSIC_MASTER", "COMPOSITION", "SAMPLE", "LYRICS", "VIDEO", "IMAGE", "VOICE_STEM"]},
+    "rights_basis": {"enum": ["USER_DECLARED_OWNED", "LICENSED", "PUBLIC_DOMAIN_DOCUMENTED", "UNKNOWN"]},
+    "permitted_operations": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {"enum": ["PREVIEW_PRIVATE", "GENERATE_DRAFT", "TRANSFORM_AUDIO", "REMIX_AUDIO", "TRANSLATE_LYRICS", "SYNC_TO_VIDEO", "EXPORT_PRIVATE", "DISTRIBUTE_PUBLIC", "MONETIZE", "ADVERTISE"]}
+    },
+    "permitted_territories": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^([A-Z]{2}|\\*|WORLDWIDE)$"}
+    },
+    "valid_from": {"type": "string", "format": "date-time"},
+    "valid_until": {"type": ["string", "null"], "format": "date-time"},
+    "owner_declaration": {
+      "type": ["object", "null"], "additionalProperties": false,
+      "required": ["status", "declaration_ref", "declared_at"],
+      "properties": {
+        "status": {"enum": ["CONFIRMED", "REVOKED", "NOT_PROVIDED"]},
+        "declaration_ref": {"type": "string", "minLength": 1},
+        "declared_at": {"type": "string", "format": "date-time"}
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["evidence_id", "evidence_sha256", "review_status", "valid_from", "valid_until", "permitted_operations", "permitted_territories"],
+        "properties": {
+          "evidence_id": {"type": "string", "minLength": 1},
+          "evidence_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "review_status": {"enum": ["PENDING", "VERIFIED", "REJECTED"]},
+          "valid_from": {"type": "string", "format": "date-time"},
+          "valid_until": {"type": ["string", "null"], "format": "date-time"},
+          "permitted_operations": {
+            "type": "array", "minItems": 1, "uniqueItems": true,
+            "items": {"enum": ["PREVIEW_PRIVATE", "GENERATE_DRAFT", "TRANSFORM_AUDIO", "REMIX_AUDIO", "TRANSLATE_LYRICS", "SYNC_TO_VIDEO", "EXPORT_PRIVATE", "DISTRIBUTE_PUBLIC", "MONETIZE", "ADVERTISE"]}
+          },
+          "permitted_territories": {
+            "type": "array", "minItems": 1, "uniqueItems": true,
+            "items": {"type": "string", "pattern": "^([A-Z]{2}|\\*|WORLDWIDE)$"}
+          }
+        }
+      }
+    },
+    "contains_identifiable_voice": {"type": "boolean"},
+    "performer_consents": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["consent_id", "consent_sha256", "status", "valid_from", "valid_until", "permitted_operations", "permitted_territories"],
+        "properties": {
+          "consent_id": {"type": "string", "minLength": 1},
+          "consent_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "status": {"enum": ["PENDING", "VERIFIED", "REVOKED"]},
+          "valid_from": {"type": "string", "format": "date-time"},
+          "valid_until": {"type": ["string", "null"], "format": "date-time"},
+          "permitted_operations": {
+            "type": "array", "minItems": 1, "uniqueItems": true,
+            "items": {"enum": ["PREVIEW_PRIVATE", "GENERATE_DRAFT", "TRANSFORM_AUDIO", "REMIX_AUDIO", "TRANSLATE_LYRICS", "SYNC_TO_VIDEO", "EXPORT_PRIVATE", "DISTRIBUTE_PUBLIC", "MONETIZE", "ADVERTISE"]}
+          },
+          "permitted_territories": {
+            "type": "array", "minItems": 1, "uniqueItems": true,
+            "items": {"type": "string", "pattern": "^([A-Z]{2}|\\*|WORLDWIDE)$"}
+          }
+        }
+      }
+    }
+  }
+}

@@ -81,3 +81,14 @@ Miniature remains the only scheduler, authorization authority, budget owner and 
 ### C005 — Symbol Impact & Test Discovery
 
 C005 scans an explicitly selected repository scope for a valid symbol, classifies source and test references, records SHA-256 hashes for reported files, and suggests additional tests by matching test-file names to impacted source-module names. It is lexical and heuristic, not a compiler, type checker or complete call graph. The scan is bounded by the RunConfig file/count limits and fixed match/result caps. Any truncation, skipped file or result cap produces `NEEDS_REVIEW`; no source files are modified and the worker uses no network, shell, subprocess or GPU.
+
+
+## Creator asset rights preflight (supporting library S006)
+
+`super_capabilities.creative_rights.evaluate_asset_rights` checks a selected asset's declared use scope, territory, validity window, evidence references and (when identifiable voice is present) separate performer consent. It returns `DRAFT_ONLY`, `REVIEW_REQUIRED`, `EVIDENCE_PRESENT` or `BLOCKED` with reason codes.
+
+This is a non-authorizing helper, not a legal opinion or proof that supplied evidence is authentic. It always returns `authorization=false`, `legal_rights_verified=false`, `dispatch_allowed=false` and `miniature_review_required=true`. Owner declarations support draft-only work; public distribution, monetization and advertising require matching evidence marked VERIFIED by the upstream review process. Miniature remains the only task/approval authority. S006 is a local library helper and is deliberately **not** admitted by the current TaskSpec bridge.
+
+Run its deterministic tests with:
+
+    PYTHONPATH=src python -m unittest discover -s tests -p test_creative_rights.py -v

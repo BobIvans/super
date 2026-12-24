@@ -191,5 +191,22 @@
         "Studious capsule is provenance-verified but its contents are not yet injected into model context"
       ]
     }
+  ],
+  "supporting_modules": [
+    {
+      "module_id": "S006",
+      "version": "0.1.0",
+      "title": "Creator asset rights preflight",
+      "implementation_status": "IMPLEMENTED_LOCAL_LIBRARY",
+      "risk_class": "READ_ONLY",
+      "execution_owner": "SUPER_CREATOR_MEDIA_WORKER",
+      "source_module": "super_capabilities.creative_rights",
+      "schema": "docs/schemas/krypton-asset-rights.schema.json",
+      "acceptance_tests": [
+        "tests/test_creative_rights.py"
+      ],
+      "task_spec_admitted": false,
+      "notes": "Non-authorizing structural preflight. Supports draft-only, review-required and blocked outcomes. It does not authenticate evidence, make legal determinations, authorize dispatch or publish media. Miniature remains the sole policy and task authority."
+    }
   ]
 }

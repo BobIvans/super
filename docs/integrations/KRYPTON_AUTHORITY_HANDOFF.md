@@ -3,7 +3,7 @@
 **Status:** contract preparation only. Runtime authorization and mutation are not enabled.  
 **Canonical authority:** `BobIvans/miniature-infrence`, issue #36.  
 **Worker adapter:** SUPER PR #2.  
-**Current admitted SUPER capabilities:** C001 / C002 / C004, local and read-only.
+**Current admitted SUPER capabilities:** C001 / C002 / C004 / C005, local and read-only.
 
 ## 1. Two different records
 
@@ -57,7 +57,7 @@ The initial contract pins provider spend and GPU seconds to zero. Shell access, 
 
 ## 4. Integration with the current bridge
 
-The existing `krypton.task-spec.v1` is still a declaration-only, read-only request format. Its `coordinator` field is not an authenticated identity. The current `execute_task_spec()` path continues to accept only C001/C002/C004 and must not accept `PATCH_PROPOSE` or `WORKTREE_WRITE` merely because these schemas exist.
+The existing `krypton.task-spec.v1` is still a declaration-only, read-only request format. Its `coordinator` field is not an authenticated identity. The current `execute_task_spec()` path accepts only C001/C002/C004/C005 as local read-only capabilities and must not accept `PATCH_PROPOSE` or `WORKTREE_WRITE` merely because these schemas exist.
 
 Before enabling a mutating worker, Miniature must provide:
 - authoritative approval events and a trusted EventStore reference;
